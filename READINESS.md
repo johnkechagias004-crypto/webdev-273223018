@@ -2,9 +2,9 @@
 
 ## Live URL & Deployment
 - **Production URL:** `https://webdev-273223018.onrender.com` (configured in `course.json`)
-- **Production Deployment:** Pending.
-- **Data Persistence:** Pending verification with persistent database storage.
-- **How I checked:** Verified health endpoint and page serving logic via automated check `node checks/ex4.mjs`.
+- **Production Deployment:** Succeeded.
+- **Data Persistence:** Verified (study group remained available after restarting Render).
+- **How I checked:** Verified health endpoint, page serving logic, and study group availability post-restart via automated check `node checks/ex4.mjs` and manual deployment verification.
 
 ## Environment variables
 | Variable | Purpose | Example / Notes |
@@ -57,8 +57,7 @@
 
 ## gaps
 - **Known gaps, ranked by risk:**
-  1. **Production Deployment & Persistence Verification:** Production deployment and Neon data persistence verification are pending.
-  2. **In-Memory Session Map:** Sessions are stored in an in-memory `Map` rather than a distributed store (e.g., Redis). Service restarts invalidate active sessions.
+  1. **In-Memory Session Map:** Sessions are stored in an in-memory `Map` rather than a distributed store (e.g., Redis). Service restarts invalidate active sessions.
 - **How I checked:** Architecture review against deployment documentation and platform constraints.
 
 ## Model
