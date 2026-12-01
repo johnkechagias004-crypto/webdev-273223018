@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import { createApp } from '../app.js';
+import { getDatabase, runMigrations } from '../db/database.js';
 import http from 'node:http';
+
+process.env.NODE_ENV = 'test';
 
 function makeRequest(app, method, path, headers = {}, body = null) {
   return new Promise((resolve, reject) => {
@@ -48,8 +51,11 @@ function makeRequest(app, method, path, headers = {}, body = null) {
 }
 
 test('HTTP API authentication and group management integration tests', async (t) => {
-  const dbPath = ':memory:';
-  const app = createApp(dbPath);
+  const db = getDatabase(':memory:');
+  await runMigrations(db);
+  await db.query('TRUNCATE users, groups, memberships RESTART IDENTITY CASCADE');
+
+  const app = createApp(':memory:');
   const sessionId = 'test-session-1';
 
   await t.test('POST /api/auth/register and POST /api/auth/login', async () => {

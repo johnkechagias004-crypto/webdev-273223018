@@ -98,3 +98,40 @@ test('aiService handles timeout / abort error', async () => {
     global.fetch = originalFetch;
   }
 });
+
+test('aiService fast timeout triggers abort callback execution', async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async (url, options) => {
+    return new Promise((resolve, reject) => {
+      options.signal.addEventListener('abort', () => {
+        const err = new Error('Aborted');
+        err.name = 'AbortError';
+        reject(err);
+      });
+    });
+  };
+
+  try {
+    const result = await generateGroupDescription('Physics', 'Quantum', '', 'fake_key', 1);
+    assert.ok(result.description.includes('Fallback description'));
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test('aiService handles successful API response with empty candidates array', async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async () => ({
+    ok: true,
+    json: async () => ({
+      candidates: []
+    })
+  });
+
+  try {
+    const result = await generateGroupDescription('Literature', 'Books', '', 'fake_key');
+    assert.ok(result.description.includes('Literature'));
+  } finally {
+    global.fetch = originalFetch;
+  }
+});

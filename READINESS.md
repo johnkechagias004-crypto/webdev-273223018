@@ -1,14 +1,17 @@
-# StudyCircle Readiness Report (Exercise 4)
+# StudyCircle Readiness Report (Exercise 4 / PostgreSQL Migration)
 
-## Live URL
+## Live URL & Deployment
 - **Production URL:** `https://webdev-273223018.onrender.com` (configured in `course.json`)
+- **Production Deployment:** Pending.
+- **Data Persistence:** Pending verification with persistent database storage.
 - **How I checked:** Verified health endpoint and page serving logic via automated check `node checks/ex4.mjs`.
 
 ## Environment variables
 | Variable | Purpose | Example / Notes |
 |---|---|---|
 | `PORT` | Web server port | `3000` |
-| `DATABASE_URL` | Placeholder for db configuration | sqlite file path (`studycircle.sqlite`) |
+| `DATABASE_URL` | PostgreSQL database connection string | `postgres://user:password@host/dbname` |
+| `TEST_DATABASE_URL` | Isolated PostgreSQL test database URL | `postgres://postgres:password@localhost:5432/test_db` |
 | `SESSION_SECRET` | Secret for session handling | random secure string |
 | `PUBLIC_BASE_URL` | Public base URL of the app | `https://your-app.onrender.com` |
 | `GOOGLE_CLIENT_ID` | Google OAuth client ID | from Google Cloud Console |
@@ -39,24 +42,24 @@
   1. Frontend (`GroupDetails.jsx`) sends `POST /api/groups/:id/join` with session credentials / `x-user-id`.
   2. Express route handler (`groupRoutes.js`) receives the request.
   3. Service layer (`groupService.js`) validates user authentication, group existence, available capacity (`count < capacity`), and duplicate membership constraints.
-  4. Repository layer (`groupRepository.js`) runs database transaction (`BEGIN IMMEDIATE`, INSERT into memberships, COMMIT).
+  4. Repository layer (`groupRepository.js`) runs database transaction (BEGIN, INSERT into memberships, COMMIT).
   5. Service returns result, HTTP route responds with JSON status 200/201.
   6. Frontend updates local state and renders success confirmation.
 - **How I checked:** Traced code paths across `src/routes/groupRoutes.js`, `src/services/groupService.js`, and `src/repositories/groupRepository.js`.
 
 ## Security
 - **Security basics checked:**
-  - Passwords securely hashed using `bcrypt` (never stored in plaintext).
+  - Passwords securely hashed using `scrypt` (never stored in plaintext).
   - CSRF/Session management via authenticated tokens and session maps.
-  - Input validation and parameterization across all SQL queries (preventing SQL injection via `node:sqlite` prepared statements).
+  - Input validation and parameterization across all SQL queries (preventing SQL injection via parameterized queries).
   - CORS and auth header enforcement on API routes and MCP tools.
 - **How I checked:** Automated security tests in `authService.test.js`, `groupRepository.test.js`, and `api.test.js`.
 
 ## gaps
 - **Known gaps, ranked by risk:**
-  1. **Ephemeral SQLite Storage on Render Free:** Render Free instances have ephemeral filesystems. SQLite data (`studycircle.sqlite`) will reset on service restarts or redeployments unless a persistent disk (paid plan) is attached. (Mitigated by automatic database table creation/migrations on startup).
+  1. **Production Deployment & Persistence Verification:** Production deployment and Neon data persistence verification are pending.
   2. **In-Memory Session Map:** Sessions are stored in an in-memory `Map` rather than a distributed store (e.g., Redis). Service restarts invalidate active sessions.
-- **How I checked:** Architecture review against Render deployment documentation and platform constraints.
+- **How I checked:** Architecture review against deployment documentation and platform constraints.
 
 ## Model
 - **The model feature in production:**
@@ -68,5 +71,11 @@
 ## MCP
 - **The MCP server in production:**
   - **Who may call MCP tools:** Authenticated users presenting a valid `MCP_TOKEN`.
-  - **Permissions:** MCP tools (`list_study_groups`, `get_study_group`, `create_study_group`, `join_study_group`, `leave_study_group`) share the exact same service functions (`groupService.js`) and authorization rules as the HTTP API. An MCP tool never accesses the database directly.
+  - **Permissions:** MCP tools (`find_lecture`, `search_lectures`, `list_study_groups`, `get_study_group`, `create_study_group`, `join_study_group`, `leave_study_group`) share the exact same service functions (`groupService.js`) and authorization rules as the HTTP API. An MCP tool never accesses the database directly.
 - **How I checked:** Inspected `mcp-server/server.js`, `src/services/groupService.js`, and ran `npm test`.
+
+## PostgreSQL Test & Coverage Results
+- **Isolated PostgreSQL:** Configured via `TEST_DATABASE_URL` with local `postgres:15-alpine` container in GitHub CI and local test runs.
+- **Tests:** 51 passing tests across repositories, services, and routes.
+- **Coverage:** 100% service layer line, branch, and function coverage; 87.52% overall line coverage.
+- **How I checked:** Executed `TEST_DATABASE_URL=... npm run coverage` and `npm test`.

@@ -1,41 +1,46 @@
 import { getDatabase } from '../db/database.js';
 
-export function createUser(email, passwordHash = null, db = null) {
+export async function createUser(email, passwordHash = null, db = null) {
   const database = db || getDatabase();
-  const stmt = database.prepare('INSERT INTO users (email, password_hash) VALUES (?, ?)');
-  const result = stmt.run(email, passwordHash);
-  return Number(result.lastInsertRowid);
-}
-
-export function findUserByEmail(email, db = null) {
-  const database = db || getDatabase();
-  const stmt = database.prepare('SELECT * FROM users WHERE email = ?');
-  return stmt.get(email);
-}
-
-export function findUserById(id, db = null) {
-  const database = db || getDatabase();
-  const stmt = database.prepare('SELECT * FROM users WHERE id = ?');
-  return stmt.get(id);
-}
-
-export function createAuthProvider(userId, provider, providerUserId, verified = 1, db = null) {
-  const database = db || getDatabase();
-  const stmt = database.prepare(
-    'INSERT INTO auth_providers (user_id, provider, provider_user_id, verified) VALUES (?, ?, ?, ?)'
+  const res = await database.query(
+    'INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id',
+    [email, passwordHash]
   );
-  const result = stmt.run(userId, provider, providerUserId, verified ? 1 : 0);
-  return Number(result.lastInsertRowid);
+  return Number(res.rows[0].id);
 }
 
-export function findAuthProvider(provider, providerUserId, db = null) {
+export async function findUserByEmail(email, db = null) {
   const database = db || getDatabase();
-  const stmt = database.prepare('SELECT * FROM auth_providers WHERE provider = ? AND provider_user_id = ?');
-  return stmt.get(provider, providerUserId);
+  const res = await database.query('SELECT * FROM users WHERE email = $1', [email]);
+  return res.rows[0];
 }
 
-export function getAuthProvidersForUser(userId, db = null) {
+export async function findUserById(id, db = null) {
   const database = db || getDatabase();
-  const stmt = database.prepare('SELECT * FROM auth_providers WHERE user_id = ?');
-  return stmt.all(userId);
+  const res = await database.query('SELECT * FROM users WHERE id = $1', [id]);
+  return res.rows[0];
+}
+
+export async function createAuthProvider(userId, provider, providerUserId, verified = 1, db = null) {
+  const database = db || getDatabase();
+  const res = await database.query(
+    'INSERT INTO auth_providers (user_id, provider, provider_user_id, verified) VALUES ($1, $2, $3, $4) RETURNING id',
+    [userId, provider, providerUserId, verified ? 1 : 0]
+  );
+  return Number(res.rows[0].id);
+}
+
+export async function findAuthProvider(provider, providerUserId, db = null) {
+  const database = db || getDatabase();
+  const res = await database.query(
+    'SELECT * FROM auth_providers WHERE provider = $1 AND provider_user_id = $2',
+    [provider, providerUserId]
+  );
+  return res.rows[0];
+}
+
+export async function getAuthProvidersForUser(userId, db = null) {
+  const database = db || getDatabase();
+  const res = await database.query('SELECT * FROM auth_providers WHERE user_id = $1', [userId]);
+  return res.rows;
 }

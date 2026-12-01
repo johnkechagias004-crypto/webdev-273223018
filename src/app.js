@@ -16,7 +16,7 @@ export function createApp(dbPath = null) {
 
   const sessions = new Map();
   app.locals.sessions = sessions;
-  app.use((req, res, next) => {
+  app.use(async (req, res, next) => {
     req.db = db;
 
     const sessionId = req.headers['x-session-id'] || (req.headers['x-user-id'] ? `user-session-${req.headers['x-user-id']}` : 'default-session');
@@ -28,7 +28,8 @@ export function createApp(dbPath = null) {
     if (!req.session.user && req.headers['x-user-id']) {
       const userId = Number(req.headers['x-user-id']);
       try {
-        const dbUser = req.db.prepare('SELECT id, email FROM users WHERE id = ?').get(userId);
+        const dbRes = await req.db.query('SELECT id, email FROM users WHERE id = $1', [userId]);
+        const dbUser = dbRes.rows[0];
         if (dbUser) {
           req.session.user = dbUser;
         }

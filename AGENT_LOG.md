@@ -26,3 +26,9 @@ One entry per agent session, newest at the bottom.
 - Checkpoints: Both tools were selected correctly before and after the modification. All 12 self-checks passed before and after the change.
 - Went wrong: No improvement in tool selection was observed because both descriptions already produced correct results for the tested prompts.
 - Changed by hand: Updated the find_lecture description in server.js with assistance from ChatGPT, restarted Gemini CLI, reran the self-checks, and updated mcp-server/README.md with the experiment results.
+
+## 2026-12-01 · PostgreSQL Migration & CI
+
+- Goal: Migrate to PostgreSQL, configure isolated test database in CI, and verify test coverage.
+- Checkpoints: 51 passing tests, 100% service coverage, 87.52% overall line coverage.
+- Verified: PostgreSQL migration and CI workflow updated. Production deployment and persistence pending.
