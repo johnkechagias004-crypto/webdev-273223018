@@ -16,28 +16,28 @@ export function verifyPassword(password, storedHash) {
   return crypto.timingSafeEqual(Buffer.from(key, 'hex'), derivedKey);
 }
 
-export function registerUser(email, password, db = null) {
+export async function registerUser(email, password, db = null) {
   if (!email || !password) {
     throw new Error('Email and password are required');
   }
-  const existing = userRepo.findUserByEmail(email, db);
+  const existing = await userRepo.findUserByEmail(email, db);
   if (existing) {
     throw new Error('Email already registered');
   }
 
   const passwordHash = hashPassword(password);
-  const userId = userRepo.createUser(email, passwordHash, db);
+  const userId = await userRepo.createUser(email, passwordHash, db);
   return {
     message: 'Registration successful',
-    user: userRepo.findUserById(userId, db)
+    user: await userRepo.findUserById(userId, db)
   };
 }
 
-export function loginUser(email, password, db = null) {
+export async function loginUser(email, password, db = null) {
   if (!email || !password) {
     throw new Error('Invalid credentials');
   }
-  const user = userRepo.findUserByEmail(email, db);
+  const user = await userRepo.findUserByEmail(email, db);
   if (!user || !user.password_hash) {
     throw new Error('Invalid credentials');
   }
@@ -53,25 +53,25 @@ export function loginUser(email, password, db = null) {
   };
 }
 
-export function googleSignIn(googleProfile, db = null) {
+export async function googleSignIn(googleProfile, db = null) {
   if (!googleProfile || !googleProfile.providerUserId || !googleProfile.email) {
     throw new Error('Invalid Google profile');
   }
 
-  const existingProvider = userRepo.findAuthProvider('google', googleProfile.providerUserId, db);
+  const existingProvider = await userRepo.findAuthProvider('google', googleProfile.providerUserId, db);
   if (existingProvider) {
-    const user = userRepo.findUserById(existingProvider.user_id, db);
+    const user = await userRepo.findUserById(existingProvider.user_id, db);
     return { message: 'Google sign-in successful', user };
   }
 
-  const existingUser = userRepo.findUserByEmail(googleProfile.email, db);
+  const existingUser = await userRepo.findUserByEmail(googleProfile.email, db);
   if (existingUser) {
     throw new Error('Account with this email already exists. Please sign in with password and link your Google account.');
   }
 
-  const userId = userRepo.createUser(googleProfile.email, null, db);
-  userRepo.createAuthProvider(userId, 'google', googleProfile.providerUserId, googleProfile.verified ? 1 : 0, db);
-  const user = userRepo.findUserById(userId, db);
+  const userId = await userRepo.createUser(googleProfile.email, null, db);
+  await userRepo.createAuthProvider(userId, 'google', googleProfile.providerUserId, googleProfile.verified ? 1 : 0, db);
+  const user = await userRepo.findUserById(userId, db);
   return { message: 'Google sign-in successful', user };
 }
 
@@ -108,12 +108,12 @@ export async function verifyGoogleToken(idToken) {
   });
 }
 
-export function linkGoogleAccount(userId, googleProfile, db = null) {
+export async function linkGoogleAccount(userId, googleProfile, db = null) {
   if (!userId || !googleProfile || !googleProfile.providerUserId) {
     throw new Error('Invalid linking request');
   }
 
-  const existingProvider = userRepo.findAuthProvider('google', googleProfile.providerUserId, db);
+  const existingProvider = await userRepo.findAuthProvider('google', googleProfile.providerUserId, db);
   if (existingProvider) {
     if (existingProvider.user_id === userId) {
       return { message: 'Google account already linked' };
@@ -121,6 +121,6 @@ export function linkGoogleAccount(userId, googleProfile, db = null) {
     throw new Error('Google account already linked to another user');
   }
 
-  userRepo.createAuthProvider(userId, 'google', googleProfile.providerUserId, googleProfile.verified ? 1 : 0, db);
+  await userRepo.createAuthProvider(userId, 'google', googleProfile.providerUserId, googleProfile.verified ? 1 : 0, db);
   return { message: 'Google account linked successfully' };
 }

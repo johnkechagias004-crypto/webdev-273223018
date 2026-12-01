@@ -1,38 +1,38 @@
 import * as groupRepo from '../repositories/groupRepository.js';
 
-export function listGroups(filters = {}, user = null, db = null) {
+export async function listGroups(filters = {}, user = null, db = null) {
   let actualUser = user;
   let actualDb = db;
-  if (user && typeof user.prepare === 'function') {
+  if (user && typeof user.query === 'function') {
     actualDb = user;
     actualUser = null;
   }
-  const groups = groupRepo.listGroups(filters, actualUser, actualDb);
-  return groups.map(g => ({
+  const groups = await groupRepo.listGroups(filters, actualUser, actualDb);
+  return Promise.all(groups.map(async g => ({
     ...g,
-    isMember: actualUser && actualUser.id ? !!groupRepo.findMembership(g.id, actualUser.id, actualDb) : false
-  }));
+    isMember: actualUser && actualUser.id ? !!(await groupRepo.findMembership(g.id, actualUser.id, actualDb)) : false
+  })));
 }
 
-export function getGroupDetails(groupId, user = null, db = null) {
+export async function getGroupDetails(groupId, user = null, db = null) {
   let actualUser = user;
   let actualDb = db;
-  if (user && typeof user.prepare === 'function') {
+  if (user && typeof user.query === 'function') {
     actualDb = user;
     actualUser = null;
   }
-  const group = groupRepo.findGroupById(groupId, actualDb);
+  const group = await groupRepo.findGroupById(groupId, actualDb);
   if (!group) {
     throw new Error('Group not found');
   }
-  const isMember = actualUser && actualUser.id ? !!groupRepo.findMembership(groupId, actualUser.id, actualDb) : false;
+  const isMember = actualUser && actualUser.id ? !!(await groupRepo.findMembership(groupId, actualUser.id, actualDb)) : false;
   return {
     ...group,
     isMember
   };
 }
 
-export function createGroup(data, user, db = null) {
+export async function createGroup(data, user, db = null) {
   if (!user || !user.id) {
     throw new Error('Unauthorized');
   }
@@ -43,7 +43,7 @@ export function createGroup(data, user, db = null) {
     throw new Error('Capacity must be a positive number');
   }
 
-  const groupId = groupRepo.createGroup(
+  const groupId = await groupRepo.createGroup(
     data.title,
     data.subject,
     data.description || '',
@@ -51,14 +51,14 @@ export function createGroup(data, user, db = null) {
     user.id,
     db
   );
-  return groupRepo.findGroupById(groupId, db);
+  return await groupRepo.findGroupById(groupId, db);
 }
 
-export function updateGroup(groupId, data, user, db = null) {
+export async function updateGroup(groupId, data, user, db = null) {
   if (!user || !user.id) {
     throw new Error('Unauthorized');
   }
-  const group = groupRepo.findGroupById(groupId, db);
+  const group = await groupRepo.findGroupById(groupId, db);
   if (!group) {
     throw new Error('Group not found');
   }
@@ -66,21 +66,21 @@ export function updateGroup(groupId, data, user, db = null) {
     throw new Error('Forbidden: only group owner can edit');
   }
 
-  groupRepo.updateGroup(groupId, user.id, data, db);
-  return groupRepo.findGroupById(groupId, db);
+  await groupRepo.updateGroup(groupId, user.id, data, db);
+  return await groupRepo.findGroupById(groupId, db);
 }
 
-export function joinGroup(groupId, user, db = null) {
+export async function joinGroup(groupId, user, db = null) {
   if (!user || !user.id) {
     throw new Error('Unauthorized');
   }
-  const group = groupRepo.findGroupById(groupId, db);
+  const group = await groupRepo.findGroupById(groupId, db);
   if (!group) {
     throw new Error('Group not found');
   }
 
   try {
-    const membershipId = groupRepo.addMembership(groupId, user.id, db);
+    const membershipId = await groupRepo.addMembership(groupId, user.id, db);
     return { success: true, membershipId };
   } catch (err) {
     if (err.message === 'Group is full') {
@@ -90,27 +90,27 @@ export function joinGroup(groupId, user, db = null) {
   }
 }
 
-export function leaveGroup(groupId, user, db = null) {
+export async function leaveGroup(groupId, user, db = null) {
   if (!user || !user.id) {
     throw new Error('Unauthorized');
   }
-  const group = groupRepo.findGroupById(groupId, db);
+  const group = await groupRepo.findGroupById(groupId, db);
   if (!group) {
     throw new Error('Group not found');
   }
 
-  const removed = groupRepo.removeMembership(groupId, user.id, db);
+  const removed = await groupRepo.removeMembership(groupId, user.id, db);
   if (!removed) {
     throw new Error('Membership not found');
   }
   return { success: true };
 }
 
-export function deleteGroup(groupId, user, db = null) {
+export async function deleteGroup(groupId, user, db = null) {
   if (!user || !user.id) {
     throw new Error('Unauthorized');
   }
-  const group = groupRepo.findGroupById(groupId, db);
+  const group = await groupRepo.findGroupById(groupId, db);
   if (!group) {
     throw new Error('Group not found');
   }
@@ -118,6 +118,6 @@ export function deleteGroup(groupId, user, db = null) {
     throw new Error('Forbidden: only group owner can delete');
   }
 
-  groupRepo.deleteGroup(groupId, user.id, db);
+  await groupRepo.deleteGroup(groupId, user.id, db);
   return { success: true };
 }

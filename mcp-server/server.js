@@ -125,7 +125,7 @@ const tools = [
   }
 ];
 
-rl.on('line', (line) => {
+rl.on('line', async (line) => {
   let message;
 
   try {
@@ -213,7 +213,7 @@ rl.on('line', (line) => {
       }
 
       if (name === 'list_study_groups') {
-        const groups = groupService.listGroups(args, user, db);
+        const groups = await groupService.listGroups(args, user, db);
         respond(message.id, {
           content: [{ type: 'text', text: JSON.stringify(groups, null, 2) }]
         });
@@ -221,7 +221,7 @@ rl.on('line', (line) => {
       }
 
       if (name === 'get_study_group') {
-        const group = groupService.getGroupDetails(args.groupId, user, db);
+        const group = await groupService.getGroupDetails(args.groupId, user, db);
         respond(message.id, {
           content: [{ type: 'text', text: JSON.stringify(group, null, 2) }]
         });
@@ -229,7 +229,7 @@ rl.on('line', (line) => {
       }
 
       if (name === 'create_study_group') {
-        const group = groupService.createGroup(args, user, db);
+        const group = await groupService.createGroup(args, user, db);
         respond(message.id, {
           content: [{ type: 'text', text: JSON.stringify(group, null, 2) }]
         });
@@ -237,7 +237,7 @@ rl.on('line', (line) => {
       }
 
       if (name === 'join_study_group') {
-        const result = groupService.joinGroup(args.groupId, user, db);
+        const result = await groupService.joinGroup(args.groupId, user, db);
         respond(message.id, {
           content: [{ type: 'text', text: JSON.stringify(result, null, 2) }]
         });
@@ -245,7 +245,7 @@ rl.on('line', (line) => {
       }
 
       if (name === 'leave_study_group') {
-        const result = groupService.leaveGroup(args.groupId, user, db);
+        const result = await groupService.leaveGroup(args.groupId, user, db);
         respond(message.id, {
           content: [{ type: 'text', text: JSON.stringify(result, null, 2) }]
         });
