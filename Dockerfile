@@ -22,7 +22,6 @@ RUN npm ci --omit=dev
 
 COPY --from=builder /app/src ./src
 COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/data ./data
 COPY --from=builder /app/mcp-server ./mcp-server
 
 EXPOSE 3000
