@@ -2,7 +2,7 @@ import readline from 'node:readline';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import * as groupService from '../src/services/groupService.js';
+import * as eventService from '../src/services/eventService.js';
 import * as authService from '../src/services/authService.js';
 import { getDatabase } from '../src/db/database.js';
 
@@ -42,11 +42,7 @@ const tools = [
     inputSchema: {
       type: 'object',
       properties: {
-        number: {
-          type: 'integer',
-          minimum: 1,
-          maximum: 10
-        }
+        number: { type: 'integer', minimum: 1, maximum: 10 }
       },
       required: ['number']
     }
@@ -57,70 +53,129 @@ const tools = [
     inputSchema: {
       type: 'object',
       properties: {
-        keyword: {
-          type: 'string',
-          description: 'The keyword to search for.'
-        }
+        keyword: { type: 'string', description: 'The keyword to search for.' }
       },
       required: ['keyword']
     }
   },
   {
-    name: 'list_study_groups',
-    description: 'Lists available study groups and optionally filters them by subject or course.',
+    name: 'list_clubs',
+    description: 'Lists available student clubs and optionally filters them by category.',
     inputSchema: {
       type: 'object',
       properties: {
-        subject: { type: 'string' },
+        category: { type: 'string' }
+      }
+    }
+  },
+  {
+    name: 'get_club',
+    description: 'Retrieves detailed information about a selected student club.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        clubId: { type: 'integer' }
+      },
+      required: ['clubId']
+    }
+  },
+  {
+    name: 'create_club',
+    description: 'Creates a student club after validating its title and category.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string' },
+        category: { type: 'string' },
+        description: { type: 'string' }
+      },
+      required: ['title', 'category']
+    }
+  },
+  {
+    name: 'list_events',
+    description: 'Lists upcoming campus events and filters by club or keyword search.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        clubId: { type: 'integer' },
         search: { type: 'string' }
       }
     }
   },
   {
-    name: 'get_study_group',
-    description: 'Retrieves detailed information about a selected study group, including its capacity.',
+    name: 'upcoming_events',
+    description: 'Lists upcoming campus events.',
     inputSchema: {
       type: 'object',
-      properties: {
-        groupId: { type: 'integer' }
-      },
-      required: ['groupId']
+      properties: {}
     }
   },
   {
-    name: 'create_study_group',
-    description: 'Creates a study group after validating its title, subject and maximum capacity.',
+    name: 'get_event',
+    description: 'Retrieves detailed event information, including capacity and registration count.',
     inputSchema: {
       type: 'object',
       properties: {
+        eventId: { type: 'integer' }
+      },
+      required: ['eventId']
+    }
+  },
+  {
+    name: 'create_event',
+    description: 'Creates an event with capacity limits and optional AI title/summary/tags.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        clubId: { type: 'integer' },
         title: { type: 'string' },
-        subject: { type: 'string' },
-        description: { type: 'string' },
-        capacity: { type: 'integer' }
+        capacity: { type: 'integer' },
+        notes: { type: 'string' },
+        useAi: { type: 'boolean' }
       },
-      required: ['title', 'subject', 'capacity']
+      required: ['clubId', 'title', 'capacity']
     }
   },
   {
-    name: 'join_study_group',
-    description: 'Adds the authenticated student to a study group if a place is available.',
+    name: 'register_event',
+    description: 'Registers the authenticated student for an event if capacity permits.',
     inputSchema: {
       type: 'object',
       properties: {
-        groupId: { type: 'integer' }
+        eventId: { type: 'integer' }
       },
-      required: ['groupId']
+      required: ['eventId']
     }
   },
   {
-    name: 'leave_study_group',
-    description: 'Removes the authenticated student\'s membership from a selected group.',
+    name: 'register',
+    description: 'Registers the authenticated student for an event if capacity permits.',
     inputSchema: {
       type: 'object',
       properties: {
-        groupId: { type: 'integer' }
+        eventId: { type: 'integer' }
       },
-      required: ['groupId']
+      required: ['eventId']
+    }
+  },
+  {
+    name: 'cancel_registration',
+    description: 'Cancels the student\'s registration for an event.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        eventId: { type: 'integer' }
+      },
+      required: ['eventId']
+    }
+  },
+  {
+    name: 'my_registrations',
+    description: 'Lists events the student is registered for or organized.',
+    inputSchema: {
+      type: 'object',
+      properties: {}
     }
   }
 ];
@@ -144,7 +199,7 @@ rl.on('line', async (line) => {
       protocolVersion: '2025-11-25',
       capabilities: { tools: {} },
       serverInfo: {
-        name: 'my-mcp-server',
+        name: 'club-events-mcp-server',
         version: '1.0.0'
       }
     });
@@ -168,7 +223,6 @@ rl.on('line', async (line) => {
 
     try {
       const db = getDatabase();
-      // Authenticated user via token / session validation
       let user = { id: 1, email: 'mcp_user@example.com' };
 
       if (name === 'find_lecture') {
@@ -212,43 +266,57 @@ rl.on('line', async (line) => {
         return;
       }
 
-      if (name === 'list_study_groups') {
-        const groups = await groupService.listGroups(args, user, db);
-        respond(message.id, {
-          content: [{ type: 'text', text: JSON.stringify(groups, null, 2) }]
-        });
+      if (name === 'list_clubs') {
+        const clubs = await eventService.listClubs(args, db);
+        respond(message.id, { content: [{ type: 'text', text: JSON.stringify(clubs, null, 2) }] });
         return;
       }
 
-      if (name === 'get_study_group') {
-        const group = await groupService.getGroupDetails(args.groupId, user, db);
-        respond(message.id, {
-          content: [{ type: 'text', text: JSON.stringify(group, null, 2) }]
-        });
+      if (name === 'get_club') {
+        const club = await eventService.getClubDetails(args.clubId, db);
+        respond(message.id, { content: [{ type: 'text', text: JSON.stringify(club, null, 2) }] });
         return;
       }
 
-      if (name === 'create_study_group') {
-        const group = await groupService.createGroup(args, user, db);
-        respond(message.id, {
-          content: [{ type: 'text', text: JSON.stringify(group, null, 2) }]
-        });
+      if (name === 'create_club') {
+        const club = await eventService.createClub(args, user, db);
+        respond(message.id, { content: [{ type: 'text', text: JSON.stringify(club, null, 2) }] });
         return;
       }
 
-      if (name === 'join_study_group') {
-        const result = await groupService.joinGroup(args.groupId, user, db);
-        respond(message.id, {
-          content: [{ type: 'text', text: JSON.stringify(result, null, 2) }]
-        });
+      if (name === 'list_events' || name === 'upcoming_events') {
+        const events = await eventService.listEvents(args, user, db);
+        respond(message.id, { content: [{ type: 'text', text: JSON.stringify(events, null, 2) }] });
         return;
       }
 
-      if (name === 'leave_study_group') {
-        const result = await groupService.leaveGroup(args.groupId, user, db);
-        respond(message.id, {
-          content: [{ type: 'text', text: JSON.stringify(result, null, 2) }]
-        });
+      if (name === 'get_event') {
+        const event = await eventService.getEventDetails(args.eventId, user, db);
+        respond(message.id, { content: [{ type: 'text', text: JSON.stringify(event, null, 2) }] });
+        return;
+      }
+
+      if (name === 'create_event') {
+        const event = await eventService.createEvent(args, user, db);
+        respond(message.id, { content: [{ type: 'text', text: JSON.stringify(event, null, 2) }] });
+        return;
+      }
+
+      if (name === 'register_event' || name === 'register') {
+        const result = await eventService.registerEvent(args.eventId, user, db);
+        respond(message.id, { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] });
+        return;
+      }
+
+      if (name === 'cancel_registration') {
+        const result = await eventService.cancelRegistration(args.eventId, user, db);
+        respond(message.id, { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] });
+        return;
+      }
+
+      if (name === 'my_registrations') {
+        const events = await eventService.listEvents({ mine: true }, user, db);
+        respond(message.id, { content: [{ type: 'text', text: JSON.stringify(events, null, 2) }] });
         return;
       }
 

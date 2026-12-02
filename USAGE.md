@@ -1,4 +1,3 @@
-
 # Usage
 
 One row per agent session.
@@ -11,6 +10,7 @@ One row per agent session.
 | 2026-11-21 | Gemini CLI - Before modification | 50403 | 103 | N/A | Approx. $0.0081 |
 | 2026-11-21 | Gemini CLI - After modification | 50481 | 102 | N/A | Approx. $0.0082 |
 | 2026-12-01 | PostgreSQL migration & CI test coverage (51 tests passed) | N/A | N/A | N/A | N/A |
+| 2026-12-01 | Club Events implementation & 100% service test coverage | N/A | N/A | N/A | N/A |
 
 ## Model
 

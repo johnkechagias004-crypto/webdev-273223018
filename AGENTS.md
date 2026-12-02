@@ -4,18 +4,20 @@ Read this file at the start of every session. Keep it short and correct; update 
 
 ## Project
 
-StudyCircle is a web application for university students to create, discover and join study groups.
+Club Events is a web application for university students to create, discover, and join student clubs and campus events.
 
 See `SPEC.md` for goals, non-goals and acceptance criteria.
 
 ## Commands
 
-- Install: No external dependencies required for Exercise 1.
-- Run: `npm run --silent mcp`
+- Install: `npm install`
+- Run Web App: `npm start`
 - Test: `npm test`
+- Coverage: `npm run coverage`
 - Exercise 2 check: `node checks/ex2.mjs`
-- Coverage: Not configured yet.
-- MCP server: `node mcp-server/server.js`
+- Exercise 3 check: `node checks/ex3.mjs`
+- Exercise 4 check: `node checks/ex4.mjs`
+- MCP server: `npm run mcp`
 
 ## Conventions
 
@@ -32,7 +34,7 @@ See `SPEC.md` for goals, non-goals and acceptance criteria.
 
 ## Layers
 
-The following application layers are planned for Exercise 3:
+The application layers:
 
 - Frontend: src/frontend/
 - HTTP routes: src/routes/
@@ -52,28 +54,25 @@ An MCP tool must never access the database directly.
 
 ## The model feature
 
-- Planned provider: Google Gemini 2.5 Flash.
-- The provider is configured in exactly one file, to be implemented in Exercise 3.
+- Provider: Google Gemini 2.5 Flash.
+- The provider is configured in `src/services/aiService.js`.
 - The key comes from an environment variable and is never committed or logged.
 - Every call has a timeout and a deterministic fallback, so the app still works when the provider is down or rate-limited.
 - The model's output is re-checked against real data before anything is saved or shown.
-- Tests never call the provider: they pass in a fake client.
+- Tests never call the provider: they pass in a fake client (`global.fetch`).
 
 ## The MCP server
 
 - Lives in `mcp-server/`, grew out of Exercise 1.
-- Currently provides find_lecture and search_lectures.
-- During Exercise 3, application tools will call shared service functions.
+- Provides tools for clubs and events calling shared service functions.
 - No application tool may access the database directly.
-- Planned authentication uses MCP_TOKEN.
-- Application tools must enforce exactly the same authorization rules as the HTTP API.
-- Adding a tool means adding a row to the table in `SPEC.md` too.
+- Authentication uses `MCP_TOKEN`.
+- Application tools enforce exactly the same authorization rules as the HTTP API.
 
 ## Tests and coverage
 
 - Every acceptance criterion in `SPEC.md` has an id like `AC-3`, and must have a test whose title contains that id.
-- The required coverage gate in CI is 100% of the service layer and 80% overall.
-- Application tests and coverage are not implemented yet.
+- The required coverage gate is 100% of the service layer and 80% overall.
 - A test is evidence. Changing a test so the code passes destroys the evidence.
 
 ## Always ask before
@@ -94,4 +93,4 @@ An MCP tool must never access the database directly.
 - weaken or delete a test to make it pass
 - lower a coverage threshold or switch off a CI job to make the build green
 - add an MCP tool that reaches past the service layer
-- log a prompt that contains somebody's personal data 
+- log a prompt that contains somebody's personal data

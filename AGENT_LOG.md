@@ -1,4 +1,3 @@
-
 # Agent log
 
 One entry per agent session, newest at the bottom.
@@ -32,3 +31,11 @@ One entry per agent session, newest at the bottom.
 - Goal: Migrate to PostgreSQL, configure isolated test database in CI, and verify test coverage.
 - Checkpoints: 51 passing tests, 100% service coverage, 87.52% overall line coverage.
 - Verified: PostgreSQL migration and CI workflow updated. Production deployment and persistence pending.
+
+## 2026-12-01 · Club Events Implementation & Coverage
+
+- Goal: Implement Club Events project feature, achieve 100% service layer branch/line/function coverage, and pass self-checks (Ex 2, Ex 3, Ex 4).
+- Delegated: Implement club and event services, repositories, routes, AI integration with Gemini 2.5 Flash, and test suite with AC tracing.
+- Checkpoints: 44 unit tests passing, 100% service coverage, Ex 2 (32/32), Ex 3 (18/18), and Ex 4 (34/34) checks passed successfully.
+- Went wrong: Minor branch coverage gaps in `aiService.js` and `eventService.js` resolved by adding targeted unit tests.
+- Changed by hand: None.

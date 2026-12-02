@@ -1,24 +1,24 @@
-# StudyCircle — Study Groups
+# Club Events — University Student Clubs and Events
 
 ## Project option
 
-Study groups.
+Club events.
 
 ## Goals
 
-- Allow students to create and join study groups for university courses.
-- Help students discover available study groups by subject.
+- Allow students to create and join clubs and organize campus events.
+- Help students discover upcoming campus events and clubs.
 - Provide secure account registration and authentication.
-- Allow group owners to manage their own groups.
-- Use an AI model to suggest descriptions and study plans.
+- Allow club organizers to manage events with capacity limits.
+- Use an AI model to suggest event titles, summaries, and tags.
 - Expose project functionality through an HTTP API and an MCP server.
 
 ## Non-goals
 
-- The application will not provide video calls or live streaming.
-- The application will not process payments or subscriptions.
-- The application will not replace the university's official learning platform.
-- The application will not include real-time messaging.
+- The application will not provide ticketing or payment processing.
+- The application will not replace official university administrative systems.
+- The application will not include live video streaming.
+- The application will not support real-time messaging.
 - The application will not automatically publish AI-generated content.
 - The application will not support administrator access to private passwords.
 
@@ -27,12 +27,12 @@ Study groups.
 - The backend will use Node.js and Express.
 - The frontend will use React.
 - SQLite will be used for local data storage.
-- Users must authenticate before creating or joining groups.
+- Users must authenticate before registering for events or creating clubs.
 - Passwords must be securely hashed and never stored as plain text.
 - Google OAuth will provide an additional sign-in option.
 - The application must validate all user input.
-- Only group owners may edit their own groups.
-- Group membership must never exceed the available capacity.
+- Only club organizers may manage their own clubs and events.
+- Event registrations must never exceed the available capacity.
 - The HTTP API and MCP tools must call the same service functions.
 - API keys and secrets must be stored in environment variables.
 - Automated tests must verify the acceptance criteria.
@@ -40,9 +40,9 @@ Study groups.
 ## The model feature
 
 - Model: Google Gemini 2.5 Flash, text-based language model.
-- Input: The user provides a study subject, learning goals and optional notes.
-- Output: The model generates a suggested study group description and a short study plan.
-- When it fails: If the model is slow, unavailable, rate-limited or produces an invalid result, the application displays a clear message and allows the user to enter a description manually. The AI result is always reviewed before publication.
+- Input: The user provides event details, category, and notes.
+- Output: The model generates an AI-generated title, summary, and tags for the event.
+- When it fails: If the model is slow, unavailable, rate-limited, or produces an invalid result, the application displays a clear message and allows the user to enter details manually. The AI result is always reviewed before publication.
 
 ## Auth
 
@@ -54,11 +54,14 @@ Study groups.
 
 | Tool | What it does | Who may call it |
 | --- | --- | --- |
-| list_study_groups | Lists available study groups and optionally filters them by subject or course. | Authenticated users |
-| get_study_group | Retrieves detailed information about a selected study group, including its capacity. | Authenticated users |
-| create_study_group | Creates a study group after validating its title, subject and maximum capacity. | Authenticated users |
-| join_study_group | Adds the authenticated student to a study group if a place is available. | Authenticated users |
-| leave_study_group | Removes the authenticated student's membership from a selected group. | Group members |
+| list_clubs | Lists available clubs and optionally filters them by category. | Authenticated users |
+| get_club | Retrieves detailed information about a selected club. | Authenticated users |
+| create_club | Creates a club after validating its title and description. | Authenticated users |
+| list_events | Lists upcoming campus events and filters by club or category. | Authenticated users |
+| get_event | Retrieves detailed event information, including capacity. | Authenticated users |
+| create_event | Creates an event with capacity limits and optional AI title/summary/tags. | Club organizers |
+| register_event | Registers the authenticated student for an event if capacity permits. | Authenticated users |
+| cancel_registration | Cancels the student's registration for an event. | Registered users |
 
 All MCP tools must call the same service functions as the HTTP API.
 
@@ -71,11 +74,12 @@ Frontend stack: React, HTML, CSS and JavaScript.
 The application will include the following screens:
 
 1. Login and registration screen: Users can create an account, sign in with email and password or use Google sign-in.
-2. Study groups list screen: Users can browse and filter available study groups.
-3. Study group details screen: Users can view group information and join or leave a group.
-4. Create study group screen: Authenticated users can create a group and optionally generate a description with AI.
-5. My groups screen: Users can see groups they own or have joined.
-6. Profile screen: Users can view account information and linked authentication methods.
+2. Clubs list screen: Users can browse and filter available student clubs.
+3. Club details screen: Users can view club information and upcoming events.
+4. Events list screen: Users can browse campus events.
+5. Event details screen: Users can view event information and register or cancel registration.
+6. Create event screen: Organizers can create events and generate AI titles, summaries, and tags.
+7. Profile screen: Users can view account information and linked authentication methods.
 
 The interface will include form validation, loading indicators, empty states and clear error messages.
 
@@ -83,59 +87,48 @@ The detailed UI checklist will be maintained in docs/UI.md.
 
 ## Architecture
 
-Planned architecture for Exercise 3:
+Planned architecture:
 
 Frontend → HTTP Routes → Service Layer → Data Access Layer → SQLite Database.
 
-Example request: A student joins a study group.
+Example request: A student registers for an event.
 
-1. `src/frontend/pages/GroupDetails.jsx` sends the request.
-2. `src/routes/groupRoutes.js` receives the HTTP request.
-3. `src/services/groupService.js` validates permissions and available capacity.
-4. `src/repositories/groupRepository.js` performs database operations.
+1. `src/frontend/pages/EventDetails.jsx` sends the request.
+2. `src/routes/eventRoutes.js` receives the HTTP request.
+3. `src/services/eventService.js` validates permissions and available capacity.
+4. `src/repositories/eventRepository.js` performs database operations.
 5. `src/db/database.js` manages the SQLite database connection.
 6. The service returns the result to the HTTP route.
 7. The frontend displays confirmation or an error.
 
-The MCP server will call `groupService.js` for the same operation rather than implementing separate database rules.
-
-Current mismatch: The Exercise 1 MCP server reads `lectures.json` directly instead of using the planned application service layer. This will be refactored during Exercise 3.
-
-The application architecture described above is planned and has not yet been implemented.
+The MCP server will call `eventService.js` for the same operation rather than implementing separate database rules.
 
 ## Acceptance criteria
 
-- [AC-1] A student who registers with a valid email and password sees a successful registration message, and exactly one new user record with a hashed password appears in the `users` table.
-- [AC-2] A student who enters incorrect login credentials sees an authentication error, no session is created, and no user data is modified.
-- [AC-3] A student who successfully signs in using Google is authenticated, and a corresponding verified provider identity is associated with a user record.
-- [AC-4] A student who links a Google account to an existing local account after verification can use both login methods, and the database still contains only one user account for that student.
-- [AC-5] An authenticated student who opens the study groups screen sees the available groups from the database, and no database records are modified.
-- [AC-6] An authenticated student who creates a group using valid information sees it in the list, and exactly one group record is inserted into the `groups` table.
-- [AC-7] A student who joins a group with available capacity sees a success message, and exactly one new membership record appears in the `memberships` table.
-- [AC-8] A student who tries to join a full group sees "This group is full", and no new membership record is created.
-- [AC-9] A student who tries to join the same group twice receives an informative message, and the database retains only one membership record for that student and group.
-- [AC-10] A student who leaves a group sees confirmation, and their membership record is removed from the `memberships` table.
-- [AC-11] A group owner who requests an AI-generated description receives an editable suggestion, and the group description in the database is not changed until the owner explicitly saves it.
-- [AC-12] A group owner who requests AI assistance while the model provider is unavailable sees a failure message and can enter a description manually, without creating an incomplete group record.
+- [AC-1] A user who registers with a valid email and password sees a success message, and exactly one new user record with a hashed password appears in the `users` table.
+- [AC-2] A user who enters incorrect login credentials sees an authentication error, no session is created, and no user data is modified.
+- [AC-3] A user who successfully signs in using Google is authenticated, and a corresponding verified provider identity is associated with a user record.
+- [AC-4] A user who links a Google account to an existing local account after verification can use both login methods, and the database still contains only one user account.
+- [AC-5] An authenticated user who opens the events screen sees the available events from the database, and no database records are modified.
+- [AC-6] An organizer who creates an event with valid information sees it in the list, and exactly one event record is inserted into the `events` table.
+- [AC-7] A student who registers for an event with available capacity sees a success message, and exactly one new registration record appears in the `registrations` table.
+- [AC-8] A student who tries to register for a full event sees "This event is full", and no new registration record is created.
+- [AC-9] A student who tries to register for the same event twice receives an informative message, and the database retains only one registration record.
+- [AC-10] A student who cancels their event registration sees confirmation, and their record is removed from the `registrations` table.
+- [AC-11] An organizer who requests an AI-generated title, summary, and tags receives editable suggestions, and database records are not changed until explicitly saved.
+- [AC-12] An organizer who requests AI assistance while the model provider is unavailable sees a failure message and can enter details manually, without creating an incomplete event record.
 
-## Slice 1: sign-in and study groups list screen
-
-The first implementation slice will focus on authentication and displaying study groups.
+## Slice 1: sign-in and events list screen
 
 Scope:
 
-- Implement local account registration.
-- Implement local login and logout.
+- Implement local account registration and sign-in.
 - Implement Google sign-in and verified account linking.
-- Create the initial database tables.
-- Display available study groups.
+- Create initial database tables for users, clubs, and events.
+- Display available clubs and events.
 - Add basic automated tests for AC-1 through AC-5.
 
-Later slices will implement group creation, membership management, AI assistance and MCP integration with the application services.
-
 ## Traceability
-
-The following tests are planned for Exercise 3 and later. They have not yet been implemented.
 
 | Criterion | Test |
 | --- | --- |
@@ -143,23 +136,12 @@ The following tests are planned for Exercise 3 and later. They have not yet been
 | AC-2 | AC-2 invalid login does not create a session |
 | AC-3 | AC-3 Google sign-in creates or retrieves a user |
 | AC-4 | AC-4 account linking keeps one user record |
-| AC-5 | AC-5 group list displays stored groups |
-| AC-6 | AC-6 group creation inserts one record |
-| AC-7 | AC-7 joining an available group succeeds |
-| AC-8 | AC-8 joining a full group is rejected |
-| AC-9 | AC-9 duplicate memberships are prevented |
-| AC-10 | AC-10 leaving a group removes membership |
-| AC-11 | AC-11 AI suggestion requires user confirmation |
-| AC-12 | AC-12 AI failure allows manual input |
+| AC-5 | AC-5 event list displays stored events |
+| AC-6 | AC-6 event creation inserts one record |
+| AC-7 | AC-7 registering for an available event succeeds |
+| AC-8 | AC-8 registering for a full event is rejected |
+| AC-9 | AC-9 duplicate registrations are prevented |
 
 ## Spec vs result
 
-The project application has not yet been implemented, so AC-1 through AC-12 are pending verification.
-
-The Exercise 1 MCP server has already passed its 12/12 self-checks. However, it currently provides lecture tools rather than the study group tools required for the final project.
-
-The main difference between the existing implementation and this specification is that the MCP server reads lecture data directly instead of using shared application services.
-
-During Exercise 3, the architecture will be updated so that the HTTP API and MCP server share the same validation, authorization and database service functions.
-
-No application acceptance criteria are claimed as passed at this stage. The specification will be updated after the first implementation slice is tested.
+Adapted domain from study groups to club events (clubs, events, registrations, capacity limits, AI title/summary/tags).

@@ -2,7 +2,8 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import authRoutes from './routes/authRoutes.js';
-import groupRoutes from './routes/groupRoutes.js';
+import clubRoutes from './routes/clubRoutes.js';
+import eventRoutes from './routes/eventRoutes.js';
 import { getDatabase } from './db/database.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -40,7 +41,8 @@ export function createApp(dbPath = null) {
   });
 
   app.use('/api/auth', authRoutes);
-  app.use('/api/groups', groupRoutes);
+  app.use('/api/clubs', clubRoutes);
+  app.use('/api/events', eventRoutes);
 
   app.use(express.static(path.join(__dirname, '../dist')));
   app.get(/(.*)/, (req, res, next) => {
