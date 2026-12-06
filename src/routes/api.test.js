@@ -86,6 +86,35 @@ test('HTTP API authentication and club events management integration tests', asy
     clubId = createClubRes.body.id;
   });
 
+  await t.test('PUT /api/clubs/:id updates club when owner and denies non-owner with 403', async () => {
+    // Owner updates club
+    const updateRes = await makeRequest(app, 'PUT', `/api/clubs/${clubId}`, { 'x-session-id': sessionId }, {
+      title: 'Advanced Coding Club',
+      category: 'Tech',
+      description: 'Updated description'
+    });
+    assert.strictEqual(updateRes.status, 200);
+    assert.strictEqual(updateRes.body.title, 'Advanced Coding Club');
+
+    // Non-owner attempts to update club
+    const nonOwnerSession = 'test-session-non-owner';
+    await makeRequest(app, 'POST', '/api/auth/register', {}, {
+      email: 'nonowner@example.com',
+      password: 'password123'
+    });
+    await makeRequest(app, 'POST', '/api/auth/login', { 'x-session-id': nonOwnerSession }, {
+      email: 'nonowner@example.com',
+      password: 'password123'
+    });
+
+    const forbiddenRes = await makeRequest(app, 'PUT', `/api/clubs/${clubId}`, { 'x-session-id': nonOwnerSession }, {
+      title: 'Hacked Club',
+      category: 'Tech'
+    });
+    assert.strictEqual(forbiddenRes.status, 403);
+    assert.strictEqual(forbiddenRes.body.error, 'Forbidden');
+  });
+
   let eventId;
   await t.test('POST /api/events creates an event when authenticated', async () => {
     const createEventRes = await makeRequest(app, 'POST', '/api/events', { 'x-session-id': sessionId }, {
@@ -96,6 +125,30 @@ test('HTTP API authentication and club events management integration tests', asy
     assert.strictEqual(createEventRes.status, 201);
     assert.ok(createEventRes.body.id > 0);
     eventId = createEventRes.body.id;
+  });
+
+  await t.test('DELETE /api/clubs/:id enforces ownership, prevents deletion with associated events, and allows owner deletion', async () => {
+    // Attempting to delete club with associated event (clubId) should fail
+    const delWithEventRes = await makeRequest(app, 'DELETE', `/api/clubs/${clubId}`, { 'x-session-id': sessionId });
+    assert.strictEqual(delWithEventRes.status, 400);
+    assert.strictEqual(delWithEventRes.body.error, 'Cannot delete club with associated events');
+
+    // Create a new club without events for deletion testing
+    const newClubRes = await makeRequest(app, 'POST', '/api/clubs', { 'x-session-id': sessionId }, {
+      title: 'Temporary Club',
+      category: 'Sports'
+    });
+    const tempClubId = newClubRes.body.id;
+
+    // Non-owner attempts to delete club
+    const nonOwnerSession = 'test-session-non-owner';
+    const delForbiddenRes = await makeRequest(app, 'DELETE', `/api/clubs/${tempClubId}`, { 'x-session-id': nonOwnerSession });
+    assert.strictEqual(delForbiddenRes.status, 403);
+
+    // Owner successfully deletes club
+    const delSuccessRes = await makeRequest(app, 'DELETE', `/api/clubs/${tempClubId}`, { 'x-session-id': sessionId });
+    assert.strictEqual(delSuccessRes.status, 200);
+    assert.strictEqual(delSuccessRes.body.success, true);
   });
 
   await t.test('GET /api/events lists available events', async () => {

@@ -26,6 +26,42 @@ export async function createClub(data, user, db = null) {
   return await clubRepo.findClubById(clubId, db);
 }
 
+export async function updateClub(clubId, data, user, db = null) {
+  if (!user || !user.id) {
+    throw new Error('Unauthorized');
+  }
+  const club = await clubRepo.findClubById(clubId, db);
+  if (!club) {
+    throw new Error('Club not found');
+  }
+  if (club.owner_id !== user.id) {
+    throw new Error('Forbidden');
+  }
+  if (!data.title || !data.category) {
+    throw new Error('Title and category are required');
+  }
+  return await clubRepo.updateClub(clubId, data.title, data.category, data.description || '', db);
+}
+
+export async function deleteClub(clubId, user, db = null) {
+  if (!user || !user.id) {
+    throw new Error('Unauthorized');
+  }
+  const club = await clubRepo.findClubById(clubId, db);
+  if (!club) {
+    throw new Error('Club not found');
+  }
+  if (club.owner_id !== user.id) {
+    throw new Error('Forbidden');
+  }
+  const events = await eventRepo.listEvents({ clubId }, null, db);
+  if (events && events.length > 0) {
+    throw new Error('Cannot delete club with associated events');
+  }
+  await clubRepo.deleteClub(clubId, db);
+  return { success: true };
+}
+
 export async function listEvents(filters = {}, user = null, db = null) {
   return await eventRepo.listEvents(filters, user, db);
 }

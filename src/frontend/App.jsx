@@ -70,7 +70,8 @@ export default function App() {
       <main className="container">
         {currentScreen === 'login' && <LoginScreen onLogin={handleLogin} />}
         {currentScreen === 'events' && <EventsListScreen user={user} onSelectEvent={(id) => { setSelectedEventId(id); setCurrentScreen('event-details'); }} />}
-        {currentScreen === 'clubs' && <ClubsListScreen />}
+        {currentScreen === 'clubs' && <ClubsListScreen onSelectClub={(id) => { setSelectedClubId(id); setCurrentScreen('club-details'); }} />}
+        {currentScreen === 'club-details' && <ClubDetailsScreen clubId={selectedClubId} user={user} onBack={() => setCurrentScreen('clubs')} onSelectEvent={(id) => { setSelectedEventId(id); setCurrentScreen('event-details'); }} />}
         {currentScreen === 'event-details' && <EventDetailsScreen eventId={selectedEventId} user={user} onBack={() => setCurrentScreen('events')} />}
         {currentScreen === 'create-club' && <CreateClubScreen user={user} onCreated={(clubId) => { setSelectedClubId(clubId); setCurrentScreen('create-event'); }} />}
         {currentScreen === 'create-event' && <CreateEventScreen user={user} initialClubId={selectedClubId} onCreated={() => setCurrentScreen('events')} />}
@@ -547,7 +548,7 @@ function ProfileScreen({ user, onUserUpdate }) {
   );
 }
 
-function ClubsListScreen() {
+function ClubsListScreen({ onSelectClub }) {
   const [clubs, setClubs] = useState([]);
   const [category, setCategory] = useState('');
   const [loading, setLoading] = useState(true);
@@ -615,6 +616,172 @@ function ClubsListScreen() {
                 <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>
                   Owner: {club.owner_email}
                 </span>
+                <button onClick={() => onSelectClub(club.id)}>View Details</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ClubDetailsScreen({ clubId, user, onBack, onSelectEvent }) {
+  const [club, setClub] = useState(null);
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [isEditing, setIsEditing] = useState(false);
+  const [editTitle, setEditTitle] = useState('');
+  const [editCategory, setEditCategory] = useState('Academic');
+  const [editDescription, setEditDescription] = useState('');
+  const [editError, setEditError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    async function loadData() {
+      setLoading(true);
+      setError('');
+      try {
+        const clubRes = await fetch(`/api/clubs/${clubId}`, { headers: getAuthHeaders() });
+        const clubData = await clubRes.json();
+        if (!clubRes.ok) throw new Error(clubData.error || 'Failed to load club details');
+        setClub(clubData);
+        setEditTitle(clubData.title);
+        setEditCategory(clubData.category);
+        setEditDescription(clubData.description || '');
+
+        const eventsRes = await fetch(`/api/events?clubId=${clubId}`, { headers: getAuthHeaders() });
+        const eventsData = await eventsRes.json();
+        if (Array.isArray(eventsData)) {
+          setEvents(eventsData);
+        }
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+    if (clubId) loadData();
+  }, [clubId]);
+
+  const handleUpdateClub = async (e) => {
+    e.preventDefault();
+    setEditError('');
+    setSuccess('');
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/clubs/${clubId}`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ title: editTitle, category: editCategory, description: editDescription })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to update club');
+      setClub(data);
+      setSuccess('Club updated successfully!');
+      setIsEditing(false);
+    } catch (err) {
+      setEditError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteClub = async () => {
+    if (!window.confirm('Are you sure you want to delete this club?')) {
+      return;
+    }
+    setError('');
+    setSuccess('');
+    try {
+      const res = await fetch(`/api/clubs/${clubId}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders()
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to delete club');
+      onBack();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  if (loading) return <div className="loading">Loading club details...</div>;
+  if (error) return <div className="alert-error">{error}</div>;
+  if (!club) return <div className="empty-state">Club not found.</div>;
+
+  const isOwner = user && user.id === club.owner_id;
+
+  return (
+    <div>
+      <button onClick={onBack} style={{ marginBottom: '1rem', background: 'var(--text-muted)' }}>&larr; Back to Clubs</button>
+      {success && <div className="alert-success">{success}</div>}
+      {error && <div className="alert-error">{error}</div>}
+
+      <div className="card" style={{ marginBottom: '2rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <div>
+            <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', background: '#eff6ff', color: 'var(--primary-color)', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', fontWeight: 600 }}>
+              {club.category}
+            </span>
+            <h2 style={{ margin: '0.5rem 0' }}>{club.title}</h2>
+          </div>
+          {isOwner && !isEditing && (
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <button onClick={() => setIsEditing(true)}>Edit Club</button>
+              <button onClick={handleDeleteClub} style={{ background: '#dc2626', color: '#fff' }}>Delete Club</button>
+            </div>
+          )}
+        </div>
+
+        {isEditing ? (
+          <form onSubmit={handleUpdateClub} style={{ marginTop: '1rem' }}>
+            {editError && <div className="alert-error">{editError}</div>}
+            <label htmlFor="edit-title">Club Title</label>
+            <input id="edit-title" type="text" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} required />
+            <label htmlFor="edit-category">Category</label>
+            <select id="edit-category" value={editCategory} onChange={(e) => setEditCategory(e.target.value)} style={{ height: '44px', marginBottom: '1rem' }}>
+              <option value="Academic">Academic</option>
+              <option value="Cultural">Cultural</option>
+              <option value="Sports">Sports</option>
+              <option value="Tech">Tech</option>
+              <option value="Arts">Arts</option>
+            </select>
+            <label htmlFor="edit-desc">Description</label>
+            <textarea id="edit-desc" rows="4" value={editDescription} onChange={(e) => setEditDescription(e.target.value)} />
+            <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
+              <button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Changes'}</button>
+              <button type="button" onClick={() => setIsEditing(false)} style={{ background: 'var(--text-muted)' }}>Cancel</button>
+            </div>
+          </form>
+        ) : (
+          <>
+            <p style={{ color: 'var(--text-muted)' }}>{club.description || 'No description provided.'}</p>
+            <p style={{ fontSize: '0.875rem', marginTop: '1rem', color: 'var(--text-muted)' }}>Owner: {club.owner_email}</p>
+          </>
+        )}
+      </div>
+
+      <h3>Associated Events ({events.length})</h3>
+      {events.length === 0 ? (
+        <div className="card" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
+          <p>No events have been organized for this club yet.</p>
+        </div>
+      ) : (
+        <div className="grid">
+          {events.map((ev) => (
+            <div key={ev.id} className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+              <div>
+                <h4 style={{ margin: '0 0 0.5rem 0' }}>{ev.title}</h4>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>{ev.summary || 'No summary provided.'}</p>
+              </div>
+              <div style={{ marginTop: '1rem', borderTop: '1px solid var(--border-color)', paddingTop: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.875rem' }}>
+                  Capacity: {ev.capacity}
+                </span>
+                <button onClick={() => onSelectEvent(ev.id)}>View Details</button>
               </div>
             </div>
           ))}

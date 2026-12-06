@@ -35,6 +35,58 @@ test('eventService 100% branch, line and function coverage tests', async (t) => 
     await assert.rejects(async () => {
       await eventService.createClub({ title: 'New' }, null, db);
     }, /Unauthorized/);
+
+    // updateClub edge cases
+    await assert.rejects(async () => {
+      await eventService.updateClub(clubId, { title: 'New', category: 'Tech' }, null, db);
+    }, /Unauthorized/);
+
+    await assert.rejects(async () => {
+      await eventService.updateClub(99999, { title: 'New', category: 'Tech' }, user1, db);
+    }, /Club not found/);
+
+    await assert.rejects(async () => {
+      await eventService.updateClub(clubId, { title: 'New', category: 'Tech' }, user2, db);
+    }, /Forbidden/);
+
+    await assert.rejects(async () => {
+      await eventService.updateClub(clubId, { title: '', category: 'Tech' }, user1, db);
+    }, /Title and category are required/);
+
+    await assert.rejects(async () => {
+      await eventService.updateClub(clubId, { title: 'Tech Club', category: '' }, user1, db);
+    }, /Title and category are required/);
+
+    const updatedClub = await eventService.updateClub(clubId, { title: 'Updated Tech Club', category: 'Tech', description: 'Updated desc' }, user1, db);
+    assert.strictEqual(updatedClub.title, 'Updated Tech Club');
+
+    const updatedClubNoDesc = await eventService.updateClub(clubId, { title: 'Tech Club No Desc', category: 'Tech' }, user1, db);
+    assert.strictEqual(updatedClubNoDesc.title, 'Tech Club No Desc');
+
+    // deleteClub edge cases & success
+    const tempClubId = await createClub('Temp Club', 'Sports', 'Temp', user1.id, db);
+    await assert.rejects(async () => {
+      await eventService.deleteClub(tempClubId, null, db);
+    }, /Unauthorized/);
+
+    await assert.rejects(async () => {
+      await eventService.deleteClub(99999, user1, db);
+    }, /Club not found/);
+
+    await assert.rejects(async () => {
+      await eventService.deleteClub(tempClubId, user2, db);
+    }, /Forbidden/);
+
+    // Create event associated with club to test deletion prevention
+    await eventService.createEvent({ clubId: tempClubId, title: 'Temp Event', capacity: 10 }, user1, db);
+    await assert.rejects(async () => {
+      await eventService.deleteClub(tempClubId, user1, db);
+    }, /Cannot delete club with associated events/);
+
+    // Clean up event or create another club without events
+    const cleanClubId = await createClub('Clean Club', 'Arts', 'Clean', user1.id, db);
+    const delRes = await eventService.deleteClub(cleanClubId, user1, db);
+    assert.strictEqual(delRes.success, true);
   });
 
   await t.test('event list with search, clubId filters and AI integration via fetch', async () => {

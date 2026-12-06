@@ -38,4 +38,24 @@ router.post('/', requireAuth, async (req, res) => {
   }
 });
 
+router.put('/:id', requireAuth, async (req, res) => {
+  try {
+    const club = await eventService.updateClub(req.params.id, req.body, req.session.user, req.db);
+    res.json(club);
+  } catch (err) {
+    const status = err.message === 'Unauthorized' ? 401 : err.message === 'Forbidden' ? 403 : err.message === 'Club not found' ? 404 : 400;
+    res.status(status).json({ error: err.message });
+  }
+});
+
+router.delete('/:id', requireAuth, async (req, res) => {
+  try {
+    const result = await eventService.deleteClub(req.params.id, req.session.user, req.db);
+    res.json(result);
+  } catch (err) {
+    const status = err.message === 'Unauthorized' ? 401 : err.message === 'Forbidden' ? 403 : err.message === 'Club not found' ? 404 : 400;
+    res.status(status).json({ error: err.message });
+  }
+});
+
 export default router;

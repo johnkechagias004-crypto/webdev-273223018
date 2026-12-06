@@ -9,6 +9,20 @@ export async function createClub(title, category, description, ownerId, db = nul
   return Number(res.rows[0].id);
 }
 
+export async function updateClub(id, title, category, description, db = null) {
+  const database = db || getDatabase();
+  await database.query(
+    'UPDATE clubs SET title = $1, category = $2, description = $3 WHERE id = $4',
+    [title, category, description, Number(id)]
+  );
+  return await findClubById(id, database);
+}
+
+export async function deleteClub(id, db = null) {
+  const database = db || getDatabase();
+  await database.query('DELETE FROM clubs WHERE id = $1', [Number(id)]);
+}
+
 export async function listClubs(filters = {}, db = null) {
   const database = db || getDatabase();
   let query = 'SELECT c.*, u.email as owner_email FROM clubs c JOIN users u ON c.owner_id = u.id';
