@@ -53,6 +53,7 @@ export default function App() {
         <h1><a href="#events" onClick={(e) => { e.preventDefault(); setCurrentScreen('events'); }} style={{ color: 'inherit', textDecoration: 'none' }}>Club Events</a></h1>
         <nav>
           <button onClick={() => setCurrentScreen('events')}>Browse Events</button>
+          <button onClick={() => setCurrentScreen('clubs')}>Browse Clubs</button>
           {user ? (
             <>
               <button onClick={() => setCurrentScreen('create-club')}>Create Club</button>
@@ -69,6 +70,7 @@ export default function App() {
       <main className="container">
         {currentScreen === 'login' && <LoginScreen onLogin={handleLogin} />}
         {currentScreen === 'events' && <EventsListScreen user={user} onSelectEvent={(id) => { setSelectedEventId(id); setCurrentScreen('event-details'); }} />}
+        {currentScreen === 'clubs' && <ClubsListScreen />}
         {currentScreen === 'event-details' && <EventDetailsScreen eventId={selectedEventId} user={user} onBack={() => setCurrentScreen('events')} />}
         {currentScreen === 'create-club' && <CreateClubScreen user={user} onCreated={(clubId) => { setSelectedClubId(clubId); setCurrentScreen('create-event'); }} />}
         {currentScreen === 'create-event' && <CreateEventScreen user={user} initialClubId={selectedClubId} onCreated={() => setCurrentScreen('events')} />}
@@ -541,6 +543,83 @@ function ProfileScreen({ user, onUserUpdate }) {
         <p><strong>User ID:</strong> {user?.id}</p>
         <p style={{ marginTop: '1rem', color: 'var(--text-muted)' }}>Authentication providers: Local password & Google OAuth linked.</p>
       </div>
+    </div>
+  );
+}
+
+function ClubsListScreen() {
+  const [clubs, setClubs] = useState([]);
+  const [category, setCategory] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const fetchClubs = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const params = new URLSearchParams();
+      if (category) params.append('category', category);
+      const res = await fetch(`/api/clubs?${params.toString()}`, { headers: getAuthHeaders() });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to load clubs');
+      setClubs(data);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchClubs();
+  }, [category]);
+
+  return (
+    <div>
+      <h2>Student Clubs</h2>
+      <div className="card" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'flex-end', marginBottom: '1.5rem' }}>
+        <div style={{ flex: 1, minWidth: '200px', margin: 0 }}>
+          <label htmlFor="category-filter">Filter by Category</label>
+          <select id="category-filter" value={category} onChange={(e) => setCategory(e.target.value)} style={{ height: '44px', margin: 0 }}>
+            <option value="">All Categories</option>
+            <option value="Academic">Academic</option>
+            <option value="Cultural">Cultural</option>
+            <option value="Sports">Sports</option>
+            <option value="Tech">Tech</option>
+            <option value="Arts">Arts</option>
+          </select>
+        </div>
+      </div>
+
+      {error && <div className="alert-error">{error}</div>}
+
+      {loading ? (
+        <div className="loading">Loading clubs...</div>
+      ) : clubs.length === 0 ? (
+        <div className="empty-state">
+          <h3>No clubs found</h3>
+          <p>No student clubs match the selected category.</p>
+        </div>
+      ) : (
+        <div className="grid">
+          {clubs.map((club) => (
+            <div key={club.id} className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+              <div>
+                <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', background: '#eff6ff', color: 'var(--primary-color)', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', fontWeight: 600 }}>
+                  {club.category}
+                </span>
+                <h3 style={{ margin: '0.5rem 0' }}>{club.title}</h3>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>{club.description || 'No description provided.'}</p>
+              </div>
+              <div style={{ marginTop: '1rem', borderTop: '1px solid var(--border-color)', paddingTop: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>
+                  Owner: {club.owner_email}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
