@@ -19,6 +19,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [currentScreen, setCurrentScreen] = useState('events'); // 'events', 'login', 'create-club', 'create-event', 'event-details', 'my-registrations', 'profile'
   const [selectedEventId, setSelectedEventId] = useState(null);
+  const [selectedClubId, setSelectedClubId] = useState(null);
 
   useEffect(() => {
     const savedUser = localStorage.getItem('clubevents_user');
@@ -69,8 +70,8 @@ export default function App() {
         {currentScreen === 'login' && <LoginScreen onLogin={handleLogin} />}
         {currentScreen === 'events' && <EventsListScreen user={user} onSelectEvent={(id) => { setSelectedEventId(id); setCurrentScreen('event-details'); }} />}
         {currentScreen === 'event-details' && <EventDetailsScreen eventId={selectedEventId} user={user} onBack={() => setCurrentScreen('events')} />}
-        {currentScreen === 'create-club' && <CreateClubScreen user={user} onCreated={() => setCurrentScreen('events')} />}
-        {currentScreen === 'create-event' && <CreateEventScreen user={user} onCreated={() => setCurrentScreen('events')} />}
+        {currentScreen === 'create-club' && <CreateClubScreen user={user} onCreated={(clubId) => { setSelectedClubId(clubId); setCurrentScreen('create-event'); }} />}
+        {currentScreen === 'create-event' && <CreateEventScreen user={user} initialClubId={selectedClubId} onCreated={() => setCurrentScreen('events')} />}
         {currentScreen === 'my-registrations' && <MyRegistrationsScreen user={user} onSelectEvent={(id) => { setSelectedEventId(id); setCurrentScreen('event-details'); }} />}
         {currentScreen === 'profile' && <ProfileScreen user={user} onUserUpdate={(updated) => setUser(updated)} />}
       </main>
@@ -340,11 +341,13 @@ function CreateClubScreen({ user, onCreated }) {
   const [category, setCategory] = useState('Academic');
   const [description, setDescription] = useState('');
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setSuccess('');
     setLoading(true);
     try {
       const res = await fetch('/api/clubs', {
@@ -354,10 +357,12 @@ function CreateClubScreen({ user, onCreated }) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to create club');
-      onCreated();
+      setSuccess('Club created successfully! Redirecting to create event...');
+      setTimeout(() => {
+        onCreated(data.id);
+      }, 1000);
     } catch (err) {
       setError(err.message);
-    } finally {
       setLoading(false);
     }
   };
@@ -367,6 +372,7 @@ function CreateClubScreen({ user, onCreated }) {
       <div className="card">
         <h2>Create a Student Club</h2>
         {error && <div className="alert-error">{error}</div>}
+        {success && <div className="alert-success">{success}</div>}
         <form onSubmit={handleSubmit}>
           <label htmlFor="club-title">Club Title</label>
           <input id="club-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} required placeholder="e.g. Coding Club" />
@@ -389,15 +395,16 @@ function CreateClubScreen({ user, onCreated }) {
   );
 }
 
-function CreateEventScreen({ user, onCreated }) {
+function CreateEventScreen({ user, initialClubId, onCreated }) {
   const [clubs, setClubs] = useState([]);
-  const [clubId, setClubId] = useState('');
+  const [clubId, setClubId] = useState(initialClubId ? String(initialClubId) : '');
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('Academic');
   const [capacity, setCapacity] = useState(30);
   const [notes, setNotes] = useState('');
   const [useAi, setUseAi] = useState(false);
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -406,15 +413,20 @@ function CreateEventScreen({ user, onCreated }) {
       .then(data => {
         if (Array.isArray(data) && data.length > 0) {
           setClubs(data);
-          setClubId(data[0].id);
+          if (initialClubId && data.some(c => String(c.id) === String(initialClubId))) {
+            setClubId(String(initialClubId));
+          } else if (!clubId) {
+            setClubId(data[0].id);
+          }
         }
       })
       .catch(() => {});
-  }, []);
+  }, [initialClubId]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setSuccess('');
     setLoading(true);
     try {
       const res = await fetch('/api/events', {
@@ -424,10 +436,12 @@ function CreateEventScreen({ user, onCreated }) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to create event');
-      onCreated();
+      setSuccess('Event created successfully! Redirecting...');
+      setTimeout(() => {
+        onCreated();
+      }, 1000);
     } catch (err) {
       setError(err.message);
-    } finally {
       setLoading(false);
     }
   };
@@ -437,6 +451,7 @@ function CreateEventScreen({ user, onCreated }) {
       <div className="card">
         <h2>Organize Campus Event</h2>
         {error && <div className="alert-error">{error}</div>}
+        {success && <div className="alert-success">{success}</div>}
         {clubs.length === 0 ? (
           <p>Please create a student club first before organizing an event.</p>
         ) : (
