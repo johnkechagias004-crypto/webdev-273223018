@@ -258,3 +258,22 @@ test('aiService comprehensive candidate branch structures', async () => {
   global.fetch = originalFetch;
   assert.ok(true);
 });
+
+test('aiService handles API error with falsy title and category returning fallbacks', async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async () => {
+    throw new Error('Network error');
+  };
+
+  try {
+    const result = await generateEventSuggestions(null, null, 'notes', 'fake_key');
+    assert.strictEqual(result.title, 'Untitled Event');
+    assert.strictEqual(result.tags, 'General');
+
+    const resultEmpty = await generateEventSuggestions('', '', '', 'fake_key');
+    assert.strictEqual(resultEmpty.title, 'Untitled Event');
+    assert.strictEqual(resultEmpty.tags, 'General');
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
