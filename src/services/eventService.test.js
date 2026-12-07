@@ -148,6 +148,31 @@ test('eventService 100% branch, line and function coverage tests', async (t) => 
 
     const updated = await eventService.updateEvent(eventId, { title: 'New Title', summary: 'New Summary', tags: 'tag' }, user1, db);
     assert.strictEqual(updated.title, 'New Title');
+
+    // deleteEvent edge cases & success
+    const tempEvent = await eventService.createEvent({ clubId, title: 'Temp Event', capacity: 5 }, user1, db);
+    await assert.rejects(async () => {
+      await eventService.deleteEvent(tempEvent.id, null, db);
+    }, /Unauthorized/);
+
+    await assert.rejects(async () => {
+      await eventService.deleteEvent(99999, user1, db);
+    }, /Event not found/);
+
+    await assert.rejects(async () => {
+      await eventService.deleteEvent(tempEvent.id, user2, db);
+    }, /Forbidden/);
+
+    // Register user2 to test active registrations prevention
+    await eventService.registerEvent(tempEvent.id, user2, db);
+    await assert.rejects(async () => {
+      await eventService.deleteEvent(tempEvent.id, user1, db);
+    }, /Cannot delete event with active registrations/);
+
+    // Cancel registration and delete successfully
+    await eventService.cancelRegistration(tempEvent.id, user2, db);
+    const delRes = await eventService.deleteEvent(tempEvent.id, user1, db);
+    assert.strictEqual(delRes.success, true);
   });
 
   await t.test('registration and cancellation edge cases', async () => {

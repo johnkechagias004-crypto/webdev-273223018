@@ -252,6 +252,13 @@ function EventDetailsScreen({ eventId, user, onBack }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [isEditing, setIsEditing] = useState(false);
+  const [editTitle, setEditTitle] = useState('');
+  const [editSummary, setEditSummary] = useState('');
+  const [editTags, setEditTags] = useState('');
+  const [editCapacity, setEditCapacity] = useState(30);
+  const [editError, setEditError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const fetchEvent = async () => {
     setLoading(true);
@@ -261,6 +268,10 @@ function EventDetailsScreen({ eventId, user, onBack }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to load event details');
       setEvent(data);
+      setEditTitle(data.title);
+      setEditSummary(data.summary || '');
+      setEditTags(data.tags || '');
+      setEditCapacity(data.capacity);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -300,9 +311,53 @@ function EventDetailsScreen({ eventId, user, onBack }) {
     }
   };
 
+  const handleUpdateEvent = async (e) => {
+    e.preventDefault();
+    setEditError('');
+    setSuccess('');
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/events/${eventId}`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ title: editTitle, summary: editSummary, tags: editTags, capacity: Number(editCapacity) })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to update event');
+      setEvent(data);
+      setSuccess('Event updated successfully!');
+      setIsEditing(false);
+    } catch (err) {
+      setEditError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteEvent = async () => {
+    if (!window.confirm('Are you sure you want to delete this event?')) {
+      return;
+    }
+    setError('');
+    setSuccess('');
+    try {
+      const res = await fetch(`/api/events/${eventId}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders()
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to delete event');
+      onBack();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
   if (loading) return <div className="loading">Loading event details...</div>;
   if (error && !event) return <div><button onClick={onBack}>&larr; Back</button><div className="alert-error" style={{ marginTop: '1rem' }}>{error}</div></div>;
   if (!event) return <div className="empty-state">Event not found.</div>;
+
+  const isOrganizer = user && user.id === event.owner_id;
 
   return (
     <div style={{ maxWidth: '800px', margin: '0 auto' }}>
@@ -310,29 +365,61 @@ function EventDetailsScreen({ eventId, user, onBack }) {
       <div className="card">
         {error && <div className="alert-error">{error}</div>}
         {success && <div className="alert-success">{success}</div>}
-        <span style={{ fontSize: '0.875rem', textTransform: 'uppercase', background: '#eff6ff', color: 'var(--primary-color)', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', fontWeight: 600 }}>
-          {event.club_title}
-        </span>
-        <h2 style={{ margin: '0.5rem 0 1rem 0' }}>{event.title}</h2>
-        <p style={{ marginBottom: '1.5rem', lineHeight: 1.6 }}>{event.summary || 'No summary provided.'}</p>
-        <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '0.5rem', marginBottom: '1.5rem' }}>
-          <p style={{ margin: '0.25rem 0' }}><strong>Organizer:</strong> {event.owner_email}</p>
-          <p style={{ margin: '0.25rem 0' }}><strong>Capacity:</strong> {event.registration_count} / {event.capacity} registered</p>
-          {event.tags && <p style={{ margin: '0.25rem 0' }}><strong>Tags:</strong> {event.tags}</p>}
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <div>
+            <span style={{ fontSize: '0.875rem', textTransform: 'uppercase', background: '#eff6ff', color: 'var(--primary-color)', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', fontWeight: 600 }}>
+              {event.club_title}
+            </span>
+            {!isEditing && <h2 style={{ margin: '0.5rem 0 1rem 0' }}>{event.title}</h2>}
+          </div>
+          {isOrganizer && !isEditing && (
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <button onClick={() => setIsEditing(true)}>Edit Event</button>
+              <button onClick={handleDeleteEvent} style={{ background: '#dc2626', color: '#fff' }}>Delete Event</button>
+            </div>
+          )}
         </div>
 
-        {user ? (
-          <div>
-            {event.isRegistered ? (
-              <button onClick={handleCancel} style={{ background: '#ef4444' }}>Cancel Registration</button>
-            ) : (
-              <button onClick={handleRegister} disabled={event.registration_count >= event.capacity}>
-                {event.registration_count >= event.capacity ? 'Event Full' : 'Register for Event'}
-              </button>
-            )}
-          </div>
+        {isEditing ? (
+          <form onSubmit={handleUpdateEvent} style={{ marginTop: '1rem' }}>
+            {editError && <div className="alert-error">{editError}</div>}
+            <label htmlFor="edit-event-title">Event Title</label>
+            <input id="edit-event-title" type="text" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} required />
+            <label htmlFor="edit-event-summary">Summary</label>
+            <textarea id="edit-event-summary" rows="3" value={editSummary} onChange={(e) => setEditSummary(e.target.value)} />
+            <label htmlFor="edit-event-tags">Tags</label>
+            <input id="edit-event-tags" type="text" value={editTags} onChange={(e) => setEditTags(e.target.value)} placeholder="Comma-separated tags" />
+            <label htmlFor="edit-event-capacity">Maximum Capacity</label>
+            <input id="edit-event-capacity" type="number" min={event.registration_count} value={editCapacity} onChange={(e) => setEditCapacity(e.target.value)} required style={{ marginBottom: '1rem' }} />
+            <div style={{ display: 'flex', gap: '1rem' }}>
+              <button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Changes'}</button>
+              <button type="button" onClick={() => setIsEditing(false)} style={{ background: 'var(--text-muted)' }}>Cancel</button>
+            </div>
+          </form>
         ) : (
-          <p style={{ fontStyle: 'italic', color: 'var(--text-muted)' }}>Please sign in to register for this event.</p>
+          <>
+            <p style={{ marginBottom: '1.5rem', lineHeight: 1.6 }}>{event.summary || 'No summary provided.'}</p>
+            <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '0.5rem', marginBottom: '1.5rem' }}>
+              <p style={{ margin: '0.25rem 0' }}><strong>Organizer:</strong> {event.owner_email}</p>
+              <p style={{ margin: '0.25rem 0' }}><strong>Capacity:</strong> {event.registration_count} / {event.capacity} registered</p>
+              {event.tags && <p style={{ margin: '0.25rem 0' }}><strong>Tags:</strong> {event.tags}</p>}
+            </div>
+
+            {user ? (
+              <div>
+                {event.isRegistered ? (
+                  <button onClick={handleCancel} style={{ background: '#ef4444' }}>Cancel Registration</button>
+                ) : (
+                  <button onClick={handleRegister} disabled={event.registration_count >= event.capacity}>
+                    {event.registration_count >= event.capacity ? 'Event Full' : 'Register for Event'}
+                  </button>
+                )}
+              </div>
+            ) : (
+              <p style={{ fontStyle: 'italic', color: 'var(--text-muted)' }}>Please sign in to register for this event.</p>
+            )}
+          </>
         )}
       </div>
     </div>

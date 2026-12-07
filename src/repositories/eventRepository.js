@@ -149,3 +149,8 @@ export async function removeRegistration(eventId, userId, db = null) {
   const res = await database.query('DELETE FROM registrations WHERE event_id = $1 AND user_id = $2', [Number(eventId), Number(userId)]);
   return res.rowCount > 0;
 }
+
+export async function deleteEvent(id, db = null) {
+  const database = db || getDatabase();
+  await database.query('DELETE FROM events WHERE id = $1', [Number(id)]);
+}

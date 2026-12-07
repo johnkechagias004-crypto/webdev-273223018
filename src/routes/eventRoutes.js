@@ -54,6 +54,16 @@ router.put('/:id', requireAuth, async (req, res) => {
   }
 });
 
+router.delete('/:id', requireAuth, async (req, res) => {
+  try {
+    const result = await eventService.deleteEvent(req.params.id, req.session.user, req.db);
+    res.json(result);
+  } catch (err) {
+    const status = err.message === 'Unauthorized' ? 401 : err.message === 'Forbidden' ? 403 : err.message.includes('not found') ? 404 : 400;
+    res.status(status).json({ error: err.message });
+  }
+});
+
 router.post('/:id/register', requireAuth, async (req, res) => {
   try {
     const result = await eventService.registerEvent(req.params.id, req.session.user, req.db);

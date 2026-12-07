@@ -121,6 +121,25 @@ export async function updateEvent(eventId, data, user, db = null) {
   return await eventRepo.findEventById(eventId, db);
 }
 
+export async function deleteEvent(eventId, user, db = null) {
+  if (!user || !user.id) {
+    throw new Error('Unauthorized');
+  }
+  const event = await eventRepo.findEventById(eventId, db);
+  if (!event) {
+    throw new Error('Event not found');
+  }
+  if (event.owner_id !== user.id) {
+    throw new Error('Forbidden');
+  }
+  const regCount = Number(event.registration_count || 0);
+  if (regCount > 0) {
+    throw new Error('Cannot delete event with active registrations');
+  }
+  await eventRepo.deleteEvent(eventId, db);
+  return { success: true };
+}
+
 export async function registerEvent(eventId, user, db = null) {
   if (!user || !user.id) {
     throw new Error('Unauthorized');
