@@ -255,4 +255,54 @@ test('eventService 100% branch, line and function coverage tests', async (t) => 
 
     global.fetch = originalFetch;
   });
+
+  await t.test('comprehensive branch coverage edge cases for user.id and AI result fallbacks', async () => {
+    const invalidUser = { email: 'noid@example.com' };
+
+    await assert.rejects(async () => {
+      await eventService.createClub({ title: 'T', category: 'C' }, invalidUser, db);
+    }, /Unauthorized/);
+
+    await assert.rejects(async () => {
+      await eventService.updateClub(clubId, { title: 'T', category: 'C' }, invalidUser, db);
+    }, /Unauthorized/);
+
+    await assert.rejects(async () => {
+      await eventService.deleteClub(clubId, invalidUser, db);
+    }, /Unauthorized/);
+
+    await assert.rejects(async () => {
+      await eventService.createEvent({ clubId, title: 'T', capacity: 1 }, invalidUser, db);
+    }, /Unauthorized/);
+
+    await assert.rejects(async () => {
+      await eventService.updateEvent(1, { title: 'T' }, invalidUser, db);
+    }, /Unauthorized/);
+
+    await assert.rejects(async () => {
+      await eventService.deleteEvent(1, invalidUser, db);
+    }, /Unauthorized/);
+
+    await assert.rejects(async () => {
+      await eventService.registerEvent(1, invalidUser, db);
+    }, /Unauthorized/);
+
+    await assert.rejects(async () => {
+      await eventService.cancelRegistration(1, invalidUser, db);
+    }, /Unauthorized/);
+
+    const eventDetailsNoIdUser = await eventService.getEventDetails(clubId, invalidUser, db).catch(() => null);
+    // getEventDetails works with invalidUser because if user.id is falsy, isRegistered remains false
+
+    const originalFetch = global.fetch;
+    global.fetch = async () => ({
+      ok: true,
+      json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify({ title: '', summary: '', tags: '' }) }] } }] })
+    });
+
+    const aiEmptyResultEvent = await eventService.createEvent({ clubId, title: 'Fallback Title', capacity: 5, useAi: true, category: '', notes: '' }, user1, db);
+    assert.strictEqual(aiEmptyResultEvent.title, 'Fallback Title');
+
+    global.fetch = originalFetch;
+  });
 });
