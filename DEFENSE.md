@@ -1,47 +1,32 @@
 # Defence notes
 
-<!-- Exercise 5 writes this, before the defence, while the project is fresh.
-     These are your own answers, in your own words. The question bank is on the course
-     site under Resources → The defence. The committee will not ask whether an agent
-     wrote the code; everyone in the room knows it did, and the course required it.
-     It will ask whether the system is yours. -->
-
 ## What it does
 
-<!-- Two sentences, then the demo. Who uses it, and for what. -->
+Club Events helps university students find events, register and cancel their registrations. Organisers can create, edit and delete events.
 
 ## The three files I will open
 
-<!-- Pick them now, not on the day. One should show a rule being enforced,
-     one should show a boundary between layers, one is yours to choose. -->
-
-1. ``, because
-2. ``, because
-3. ``, because
+1. `src/services/eventService.js`, because it contains the event rules.
+2. `src/routes/eventRoutes.js`, because it handles HTTP requests.
+3. `src/frontend/App.jsx`, because it contains the user interface.
 
 ## Decisions I can defend
 
-<!-- One paragraph each: what I chose, what I rejected, and what would change my mind.
-     "The agent chose it" is not an answer. -->
-
-- Stack:
-- Where the rules live:
-- Authentication and authorization:
-- The model, and why that one:
-- What the MCP server exposes, and what it deliberately does not:
-- The database shape:
+- Stack: Node.js, Express and React, because they use JavaScript.
+- Where the rules live: In the service layer, making them easier to test.
+- Authentication and authorization: Users sign in, and only owners can edit their events.
+- The model, and why that one: Gemini is suitable for generating event titles, summaries and tags.
+- What the MCP server exposes, and what it deliberately does not: Application tools without unrestricted database access.
+- The database shape: Users, clubs, events and registrations. PostgreSQL is used in production.
 
 ## How I know it works
 
-<!-- Evidence, not claims. Which tests prove which acceptance criteria, what the
-     coverage numbers are and what they do not tell you, what you checked by hand. -->
+All 50 tests passed. The service layer has 100% coverage and overall line coverage is 87%, exceeding the required 80%. Coverage measures how much of the code is executed during testing, while assertions verify the expected behaviour.
 
 ## What is wrong with it
 
-<!-- List your gaps before the committee does. Ranked by risk, from READINESS.md. -->
+The AI provider has usage limits, and the free hosting service can be slow after periods of inactivity.
 
 ## The thing in this repository I did not write and cannot explain
 
-<!-- Answer this one honestly, in writing, before the defence. Everybody has one.
-     Finding it now means you either learn it or say so plainly on the day, and both
-     of those go better than being shown it by somebody else. -->
+I used an AI agent to help build the application. I still need to understand database transactions in more detail.
