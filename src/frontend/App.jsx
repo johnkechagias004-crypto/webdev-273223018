@@ -237,7 +237,7 @@ function EventsListScreen({ user, onSelectEvent }) {
                 <span style={{ fontSize: '0.875rem' }}>
                   Registered: <strong>{ev.registration_count}</strong> / {ev.capacity}
                 </span>
-                <button onClick={() => onSelectEvent(ev.id)}>View Details</button>
+                <button onClick={() => onSelectEvent(ev.id)} aria-label={`View details for event ${ev.title}`}>View Details</button>
               </div>
             </div>
           ))}
@@ -612,7 +612,7 @@ function MyRegistrationsScreen({ user, onSelectEvent }) {
                 <span style={{ fontSize: '0.875rem' }}>
                   Registered: <strong>{ev.registration_count}</strong> / {ev.capacity}
                 </span>
-                <button onClick={() => onSelectEvent(ev.id)}>View Details</button>
+                <button onClick={() => onSelectEvent(ev.id)} aria-label={`View details for event ${ev.title}`}>View Details</button>
               </div>
             </div>
           ))}
@@ -703,7 +703,7 @@ function ClubsListScreen({ onSelectClub }) {
                 <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>
                   Owner: {club.owner_email}
                 </span>
-                <button onClick={() => onSelectClub(club.id)}>View Details</button>
+                <button onClick={() => onSelectClub(club.id)} aria-label={`View details for club ${club.title}`}>View Details</button>
               </div>
             </div>
           ))}
@@ -868,7 +868,7 @@ function ClubDetailsScreen({ clubId, user, onBack, onSelectEvent }) {
                 <span style={{ fontSize: '0.875rem' }}>
                   Capacity: {ev.capacity}
                 </span>
-                <button onClick={() => onSelectEvent(ev.id)}>View Details</button>
+                <button onClick={() => onSelectEvent(ev.id)} aria-label={`View details for event ${ev.title}`}>View Details</button>
               </div>
             </div>
           ))}
