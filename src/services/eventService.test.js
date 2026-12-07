@@ -305,4 +305,50 @@ test('eventService 100% branch, line and function coverage tests', async (t) => 
 
     global.fetch = originalFetch;
   });
+
+  await t.test('deleteEvent handles numeric 0 and string "0" registration_count', async () => {
+    const mockUser = { id: 1 };
+    const mockDbNumeric0 = {
+      async query(sql) {
+        if (sql.includes('SELECT e.*')) {
+          return { rows: [{ id: 1, owner_id: 1, registration_count: 0 }] };
+        }
+        if (sql.includes('DELETE FROM events')) {
+          return { rowCount: 1 };
+        }
+        return { rows: [] };
+      }
+    };
+
+    const resNumeric = await eventService.deleteEvent(1, mockUser, mockDbNumeric0);
+    assert.strictEqual(resNumeric.success, true);
+
+    const mockDbString0 = {
+      async query(sql) {
+        if (sql.includes('SELECT e.*')) {
+          return { rows: [{ id: 1, owner_id: 1, registration_count: "0" }] };
+        }
+        if (sql.includes('DELETE FROM events')) {
+          return { rowCount: 1 };
+        }
+        return { rows: [] };
+      }
+    };
+
+    const resString = await eventService.deleteEvent(1, mockUser, mockDbString0);
+    assert.strictEqual(resString.success, true);
+
+    const mockDbActive = {
+      async query(sql) {
+        if (sql.includes('SELECT e.*')) {
+          return { rows: [{ id: 1, owner_id: 1, registration_count: "1" }] };
+        }
+        return { rows: [] };
+      }
+    };
+
+    await assert.rejects(async () => {
+      await eventService.deleteEvent(1, mockUser, mockDbActive);
+    }, /Cannot delete event with active registrations/);
+  });
 });
