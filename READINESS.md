@@ -62,7 +62,7 @@
 
 ## Model
 - **The model feature in production:**
-  - **Data leaving the app:** Event title, category, and notes sent to Google Gemini 2.5 Flash. No personal passwords or emails leave the app.
+  - **Data that leaves the app:** Event title, category, and notes. The app sends these outside to a third-party provider (Google Gemini 2.5 Flash). No personal passwords or emails ever leave the app or send outside.
   - **Pricing reference:** Estimated cost per model call: ~$0.0002.
   - **Down / fallback behavior:** Catches timeout/errors and returns a deterministic fallback.
 - **How I checked:** Inspected `src/services/aiService.js` and `aiService.test.js`.
