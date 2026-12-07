@@ -52,18 +52,18 @@ export default function App() {
       <header>
         <h1><a href="#events" onClick={(e) => { e.preventDefault(); setCurrentScreen('events'); }} style={{ color: 'inherit', textDecoration: 'none' }}>Club Events</a></h1>
         <nav>
-          <button onClick={() => setCurrentScreen('events')}>Browse Events</button>
-          <button onClick={() => setCurrentScreen('clubs')}>Browse Clubs</button>
+          <button className={currentScreen === 'events' ? 'active' : ''} onClick={() => setCurrentScreen('events')}>Browse Events</button>
+          <button className={currentScreen === 'clubs' || currentScreen === 'club-details' ? 'active' : ''} onClick={() => setCurrentScreen('clubs')}>Browse Clubs</button>
           {user ? (
             <>
-              <button onClick={() => setCurrentScreen('create-club')}>Create Club</button>
-              <button onClick={() => setCurrentScreen('create-event')}>Create Event</button>
-              <button onClick={() => setCurrentScreen('my-registrations')}>My Registrations</button>
-              <button onClick={() => setCurrentScreen('profile')}>Profile ({user.email})</button>
+              <button className={currentScreen === 'create-club' ? 'active' : ''} onClick={() => setCurrentScreen('create-club')}>Create Club</button>
+              <button className={currentScreen === 'create-event' ? 'active' : ''} onClick={() => setCurrentScreen('create-event')}>Create Event</button>
+              <button className={currentScreen === 'my-registrations' ? 'active' : ''} onClick={() => setCurrentScreen('my-registrations')}>My Registrations</button>
+              <button className={currentScreen === 'profile' ? 'active' : ''} onClick={() => setCurrentScreen('profile')}>Profile ({user.email})</button>
               <button onClick={handleLogout}>Sign Out</button>
             </>
           ) : (
-            <button onClick={() => setCurrentScreen('login')}>Sign In / Register</button>
+            <button className={currentScreen === 'login' ? 'active' : ''} onClick={() => setCurrentScreen('login')}>Sign In / Register</button>
           )}
         </nav>
       </header>
@@ -140,9 +140,13 @@ function LoginScreen({ onLogin }) {
   };
 
   return (
-    <div style={{ maxWidth: '400px', margin: '2rem auto' }}>
-      <div className="card">
-        <h2>{isRegister ? 'Create an Account' : 'Sign In'}</h2>
+    <div style={{ maxWidth: '440px', margin: '3rem auto' }}>
+      <div className="card" style={{ padding: '2.5rem' }}>
+        <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+          <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>🎓</div>
+          <h2 style={{ margin: '0 0 0.5rem 0', fontSize: '1.75rem', fontWeight: 800 }}>{isRegister ? 'Create an Account' : 'Welcome Back'}</h2>
+          <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.95rem' }}>{isRegister ? 'Join Club Events to connect with your campus' : 'Sign in to access your clubs and events'}</p>
+        </div>
         {error && <div className="alert-error">{error}</div>}
         {success && <div className="alert-success">{success}</div>}
         <form onSubmit={handleSubmit}>
@@ -150,19 +154,21 @@ function LoginScreen({ onLogin }) {
           <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="student@university.edu" />
           <label htmlFor="password">Password</label>
           <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="••••••••" />
-          <button type="submit" disabled={loading} style={{ width: '100%', marginBottom: '1rem' }}>
-            {loading ? 'Processing...' : (isRegister ? 'Register' : 'Sign In')}
+          <button type="submit" disabled={loading} style={{ width: '100%', marginBottom: '1rem', marginTop: '0.5rem' }}>
+            {loading ? 'Processing...' : (isRegister ? 'Create Account' : 'Sign In')}
           </button>
         </form>
-        <button onClick={handleGoogleSignIn} disabled={loading} style={{ width: '100%', background: '#ea4335', marginBottom: '1rem' }}>
+        <button onClick={handleGoogleSignIn} disabled={loading} style={{ width: '100%', background: '#ea4335', marginBottom: '1.5rem' }}>
           Sign in with Google
         </button>
-        <p style={{ textAlign: 'center', marginTop: '1rem' }}>
-          {isRegister ? 'Already have an account?' : "Don't have an account?"}{' '}
-          <button type="button" onClick={() => { setIsRegister(!isRegister); setError(''); setSuccess(''); }} style={{ background: 'none', color: 'var(--primary-color)', padding: 0 }}>
-            {isRegister ? 'Sign In' : 'Register'}
-          </button>
-        </p>
+        <div style={{ textAlign: 'center', borderTop: '1px solid var(--border-color)', paddingTop: '1.25rem' }}>
+          <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+            {isRegister ? 'Already have an account?' : "Don't have an account?"}{' '}
+            <button type="button" onClick={() => { setIsRegister(!isRegister); setError(''); setSuccess(''); }} style={{ background: 'none', color: 'var(--primary-color)', padding: 0, fontWeight: 600, minHeight: 'auto', minWidth: 'auto', boxShadow: 'none' }}>
+              {isRegister ? 'Sign In' : 'Register Now'}
+            </button>
+          </p>
+        </div>
       </div>
     </div>
   );
@@ -202,41 +208,56 @@ function EventsListScreen({ user, onSelectEvent }) {
 
   return (
     <div>
-      <h2>Campus Events</h2>
-      <div className="card" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'flex-end', marginBottom: '1.5rem' }}>
-        <form onSubmit={handleSearch} style={{ display: 'flex', gap: '1rem', flex: 1, margin: 0 }}>
-          <div style={{ flex: 1, margin: 0 }}>
+      <div className="hero-banner">
+        <h2>Discover Campus Events</h2>
+        <p>Explore student-led clubs, workshops, hackathons, and social events happening across campus. Join activities and connect with your university community.</p>
+      </div>
+
+      <div className="card" style={{ padding: '1.25rem 1.75rem', marginBottom: '2rem' }}>
+        <form onSubmit={handleSearch} style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'flex-end', margin: 0 }}>
+          <div style={{ flex: 1, minWidth: '260px', margin: 0 }}>
             <label htmlFor="search">Search events</label>
-            <input id="search" type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Title or keyword..." style={{ margin: 0 }} />
+            <input id="search" type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by title, keyword, or topic..." style={{ margin: 0 }} />
           </div>
-          <button type="submit" style={{ alignSelf: 'flex-end' }}>Search</button>
+          <button type="submit" style={{ alignSelf: 'flex-end', minHeight: '44px' }}>Search Events</button>
         </form>
       </div>
 
       {error && <div className="alert-error">{error}</div>}
 
       {loading ? (
-        <div className="loading">Loading events...</div>
+        <div className="loading">Loading exciting campus events...</div>
       ) : events.length === 0 ? (
-        <div className="empty-state">
+        <div className="empty-state" style={{ padding: '4rem 2rem' }}>
+          <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>🎉</div>
           <h3>No events found</h3>
-          <p>Check back later or create a new event.</p>
+          <p>We couldn't find any events matching your search criteria. Try a different keyword or check back later for new activities!</p>
         </div>
       ) : (
         <div className="grid">
           {events.map((ev) => (
-            <div key={ev.id} className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+            <div key={ev.id} className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', position: 'relative' }}>
               <div>
-                <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', background: '#eff6ff', color: 'var(--primary-color)', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', fontWeight: 600 }}>
-                  {ev.club_title}
-                </span>
-                <h3 style={{ margin: '0.5rem 0' }}>{ev.title}</h3>
-                <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>{ev.summary || 'No summary provided.'}</p>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                  <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', background: 'var(--primary-subtle)', color: 'var(--primary-color)', padding: '0.25rem 0.625rem', borderRadius: 'var(--radius-full)', fontWeight: 700, letterSpacing: '0.025em' }}>
+                    {ev.club_title}
+                  </span>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 500 }}>
+                    {ev.registration_count >= ev.capacity ? 'Full' : `${ev.capacity - ev.registration_count} spots left`}
+                  </span>
+                </div>
+                <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-main)' }}>{ev.title}</h3>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: '1.5', margin: '0 0 1rem 0' }}>{ev.summary || 'No summary provided.'}</p>
+                {ev.tags && (
+                  <div style={{ fontSize: '0.75rem', color: 'var(--color-purple-600)', marginBottom: '1rem', fontStyle: 'italic' }}>
+                    Tags: {ev.tags}
+                  </div>
+                )}
               </div>
-              <div style={{ marginTop: '1rem', borderTop: '1px solid var(--border-color)', paddingTop: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '0.875rem' }}>
-                  Registered: <strong>{ev.registration_count}</strong> / {ev.capacity}
-                </span>
+              <div style={{ marginTop: 'auto', borderTop: '1px solid var(--border-color)', paddingTop: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>
+                  Registered: <strong style={{ color: 'var(--text-main)' }}>{ev.registration_count}</strong> / {ev.capacity}
+                </div>
                 <button onClick={() => onSelectEvent(ev.id)} aria-label={`View details for event ${ev.title}`}>View Details</button>
               </div>
             </div>
@@ -368,7 +389,7 @@ function EventDetailsScreen({ eventId, user, onBack }) {
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div>
-            <span style={{ fontSize: '0.875rem', textTransform: 'uppercase', background: '#eff6ff', color: 'var(--primary-color)', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', fontWeight: 600 }}>
+            <span style={{ fontSize: '0.875rem', textTransform: 'uppercase', background: 'var(--primary-subtle)', color: 'var(--primary-color)', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', fontWeight: 600 }}>
               {event.club_title}
             </span>
             {!isEditing && <h2 style={{ margin: '0.5rem 0 1rem 0' }}>{event.title}</h2>}
@@ -458,16 +479,19 @@ function CreateClubScreen({ user, onCreated }) {
   };
 
   return (
-    <div style={{ maxWidth: '600px', margin: '2rem auto' }}>
-      <div className="card">
-        <h2>Create a Student Club</h2>
+    <div style={{ maxWidth: '640px', margin: '2.5rem auto' }}>
+      <div className="card" style={{ padding: '2.5rem' }}>
+        <div style={{ marginBottom: '1.5rem' }}>
+          <h2 style={{ margin: '0 0 0.5rem 0', fontSize: '1.75rem', fontWeight: 800 }}>Create a Student Club</h2>
+          <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.95rem' }}>Establish an official campus organization to host events and build community.</p>
+        </div>
         {error && <div className="alert-error">{error}</div>}
         {success && <div className="alert-success">{success}</div>}
         <form onSubmit={handleSubmit}>
           <label htmlFor="club-title">Club Title</label>
-          <input id="club-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} required placeholder="e.g. Coding Club" />
+          <input id="club-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} required placeholder="e.g. Artificial Intelligence Society" />
           <label htmlFor="club-category">Category</label>
-          <select id="club-category" value={category} onChange={(e) => setCategory(e.target.value)} style={{ height: '44px', marginBottom: '1rem' }}>
+          <select id="club-category" value={category} onChange={(e) => setCategory(e.target.value)} style={{ height: '44px', marginBottom: '1.25rem' }}>
             <option value="Academic">Academic</option>
             <option value="Cultural">Cultural</option>
             <option value="Sports">Sports</option>
@@ -475,9 +499,9 @@ function CreateClubScreen({ user, onCreated }) {
             <option value="Arts">Arts</option>
           </select>
           <label htmlFor="club-desc">Description</label>
-          <textarea id="club-desc" rows="4" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What is your club about?" />
+          <textarea id="club-desc" rows="4" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What is your club's mission and activities?" />
           <button type="submit" disabled={loading} style={{ width: '100%', marginTop: '1rem' }}>
-            {loading ? 'Creating...' : 'Create Club'}
+            {loading ? 'Creating Club...' : 'Create Club'}
           </button>
         </form>
       </div>
@@ -537,31 +561,37 @@ function CreateEventScreen({ user, initialClubId, onCreated }) {
   };
 
   return (
-    <div style={{ maxWidth: '600px', margin: '2rem auto' }}>
-      <div className="card">
-        <h2>Organize Campus Event</h2>
+    <div style={{ maxWidth: '640px', margin: '2.5rem auto' }}>
+      <div className="card" style={{ padding: '2.5rem' }}>
+        <div style={{ marginBottom: '1.5rem' }}>
+          <h2 style={{ margin: '0 0 0.5rem 0', fontSize: '1.75rem', fontWeight: 800 }}>Organize Campus Event</h2>
+          <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.95rem' }}>Plan a workshop, hackathon, or meeting for your student club.</p>
+        </div>
         {error && <div className="alert-error">{error}</div>}
         {success && <div className="alert-success">{success}</div>}
         {clubs.length === 0 ? (
-          <p>Please create a student club first before organizing an event.</p>
+          <div className="empty-state" style={{ padding: '3rem 1.5rem' }}>
+            <h3>No Clubs Found</h3>
+            <p>Please create a student club first before organizing an event.</p>
+          </div>
         ) : (
           <form onSubmit={handleSubmit}>
             <label htmlFor="club-select">Select Club</label>
-            <select id="club-select" value={clubId} onChange={(e) => setClubId(e.target.value)} style={{ height: '44px', marginBottom: '1rem' }}>
+            <select id="club-select" value={clubId} onChange={(e) => setClubId(e.target.value)} style={{ height: '44px', marginBottom: '1.25rem' }}>
               {clubs.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
             </select>
             <label htmlFor="event-title">Event Title</label>
-            <input id="event-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} required placeholder="e.g. Hackathon 2026" />
+            <input id="event-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} required placeholder="e.g. Annual CodeSprint 2026" />
             <label htmlFor="event-cap">Maximum Capacity</label>
-            <input id="event-cap" type="number" min="1" value={capacity} onChange={(e) => setCapacity(e.target.value)} required style={{ marginBottom: '1rem' }} />
+            <input id="event-cap" type="number" min="1" value={capacity} onChange={(e) => setCapacity(e.target.value)} required style={{ marginBottom: '1.25rem' }} />
             <label htmlFor="event-notes">Optional Notes / AI Prompts</label>
-            <textarea id="event-notes" rows="3" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Add any details for AI suggestion generation..." />
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.5rem', marginTop: '1rem' }}>
+            <textarea id="event-notes" rows="3" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Add details or prompts for AI summary and tag generation..." />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.5rem', marginTop: '1rem', background: 'var(--bg-color)', padding: '0.75rem 1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
               <input id="use-ai" type="checkbox" checked={useAi} onChange={(e) => setUseAi(e.target.checked)} style={{ width: 'auto', margin: 0 }} />
-              <label htmlFor="use-ai" style={{ margin: 0, fontWeight: 'normal' }}>Use AI to generate summary & tags</label>
+              <label htmlFor="use-ai" style={{ margin: 0, fontWeight: 500, cursor: 'pointer' }}>Use AI to generate summary & tags automatically</label>
             </div>
             <button type="submit" disabled={loading} style={{ width: '100%' }}>
-              {loading ? 'Creating...' : 'Create Event'}
+              {loading ? 'Creating Event...' : 'Create Event'}
             </button>
           </form>
         )}
@@ -588,29 +618,35 @@ function MyRegistrationsScreen({ user, onSelectEvent }) {
 
   return (
     <div>
-      <h2>My Registrations & Organized Events</h2>
+      <div className="hero-banner">
+        <h2>My Registrations & Organized Events</h2>
+        <p>Manage the campus events you have registered to attend or are organizing as a club leader.</p>
+      </div>
+
       {error && <div className="alert-error">{error}</div>}
+
       {loading ? (
         <div className="loading">Loading your events...</div>
       ) : events.length === 0 ? (
-        <div className="empty-state">
+        <div className="empty-state" style={{ padding: '4rem 2rem' }}>
+          <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>📅</div>
           <h3>No events found</h3>
-          <p>You have not registered for or organized any events yet.</p>
+          <p>You have not registered for or organized any events yet. Browse campus events to get started!</p>
         </div>
       ) : (
         <div className="grid">
           {events.map((ev) => (
             <div key={ev.id} className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
               <div>
-                <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', background: '#eff6ff', color: 'var(--primary-color)', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', fontWeight: 600 }}>
+                <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', background: 'var(--primary-subtle)', color: 'var(--primary-color)', padding: '0.25rem 0.625rem', borderRadius: 'var(--radius-full)', fontWeight: 700, letterSpacing: '0.025em' }}>
                   {ev.club_title}
                 </span>
-                <h3 style={{ margin: '0.5rem 0' }}>{ev.title}</h3>
-                <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>{ev.summary || 'No summary provided.'}</p>
+                <h3 style={{ margin: '0.75rem 0 0.5rem 0', fontSize: '1.25rem', fontWeight: 700 }}>{ev.title}</h3>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: '1.5', margin: '0 0 1rem 0' }}>{ev.summary || 'No summary provided.'}</p>
               </div>
-              <div style={{ marginTop: '1rem', borderTop: '1px solid var(--border-color)', paddingTop: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '0.875rem' }}>
-                  Registered: <strong>{ev.registration_count}</strong> / {ev.capacity}
+              <div style={{ marginTop: 'auto', borderTop: '1px solid var(--border-color)', paddingTop: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>
+                  Registered: <strong style={{ color: 'var(--text-main)' }}>{ev.registration_count}</strong> / {ev.capacity}
                 </span>
                 <button onClick={() => onSelectEvent(ev.id)} aria-label={`View details for event ${ev.title}`}>View Details</button>
               </div>
@@ -624,12 +660,24 @@ function MyRegistrationsScreen({ user, onSelectEvent }) {
 
 function ProfileScreen({ user, onUserUpdate }) {
   return (
-    <div style={{ maxWidth: '600px', margin: '2rem auto' }}>
-      <div className="card">
-        <h2>User Profile</h2>
-        <p><strong>Email:</strong> {user?.email}</p>
-        <p><strong>User ID:</strong> {user?.id}</p>
-        <p style={{ marginTop: '1rem', color: 'var(--text-muted)' }}>Authentication providers: Local password & Google OAuth linked.</p>
+    <div style={{ maxWidth: '640px', margin: '2.5rem auto' }}>
+      <div className="card" style={{ padding: '2.5rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '2rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '1.5rem' }}>
+          <div style={{ width: '64px', height: '64px', borderRadius: 'var(--radius-full)', background: 'var(--primary-subtle)', color: 'var(--primary-color)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.75rem', fontWeight: 700 }}>
+            {user?.email ? user.email.charAt(0).toUpperCase() : 'U'}
+          </div>
+          <div>
+            <h2 style={{ margin: '0 0 0.25rem 0', fontSize: '1.5rem', fontWeight: 800 }}>User Profile</h2>
+            <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.9rem' }}>Student Account</p>
+          </div>
+        </div>
+        <div style={{ background: 'var(--bg-color)', padding: '1.25rem 1.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', marginBottom: '1.5rem' }}>
+          <p style={{ margin: '0.5rem 0' }}><strong>Email Address:</strong> {user?.email}</p>
+          <p style={{ margin: '0.5rem 0' }}><strong>User ID:</strong> {user?.id}</p>
+        </div>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', margin: 0, fontStyle: 'italic' }}>
+          Authentication providers: Local password & Google OAuth linked.
+        </p>
       </div>
     </div>
   );
@@ -664,44 +712,51 @@ function ClubsListScreen({ onSelectClub }) {
 
   return (
     <div>
-      <h2>Student Clubs</h2>
-      <div className="card" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'flex-end', marginBottom: '1.5rem' }}>
-        <div style={{ flex: 1, minWidth: '200px', margin: 0 }}>
-          <label htmlFor="category-filter">Filter by Category</label>
-          <select id="category-filter" value={category} onChange={(e) => setCategory(e.target.value)} style={{ height: '44px', margin: 0 }}>
-            <option value="">All Categories</option>
-            <option value="Academic">Academic</option>
-            <option value="Cultural">Cultural</option>
-            <option value="Sports">Sports</option>
-            <option value="Tech">Tech</option>
-            <option value="Arts">Arts</option>
-          </select>
+      <div className="hero-banner">
+        <h2>Student Clubs & Organizations</h2>
+        <p>Explore official student clubs across academic, cultural, tech, sports, and arts categories. Find your community and get involved.</p>
+      </div>
+
+      <div className="card" style={{ padding: '1.25rem 1.75rem', marginBottom: '2rem' }}>
+        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'flex-end', margin: 0 }}>
+          <div style={{ flex: 1, minWidth: '240px', margin: 0 }}>
+            <label htmlFor="category-filter">Filter by Category</label>
+            <select id="category-filter" value={category} onChange={(e) => setCategory(e.target.value)} style={{ height: '44px', margin: 0 }}>
+              <option value="">All Categories</option>
+              <option value="Academic">Academic</option>
+              <option value="Cultural">Cultural</option>
+              <option value="Sports">Sports</option>
+              <option value="Tech">Tech</option>
+              <option value="Arts">Arts</option>
+            </select>
+          </div>
         </div>
       </div>
 
       {error && <div className="alert-error">{error}</div>}
 
       {loading ? (
-        <div className="loading">Loading clubs...</div>
+        <div className="loading">Loading student clubs...</div>
       ) : clubs.length === 0 ? (
-        <div className="empty-state">
+        <div className="empty-state" style={{ padding: '4rem 2rem' }}>
+          <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>🏛️</div>
           <h3>No clubs found</h3>
-          <p>No student clubs match the selected category.</p>
+          <p>No student clubs match the selected category. Try selecting another category or check back soon.</p>
         </div>
       ) : (
         <div className="grid">
           {clubs.map((club) => (
             <div key={club.id} className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
               <div>
-                <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', background: '#eff6ff', color: 'var(--primary-color)', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', fontWeight: 600 }}>
+                <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', background: 'var(--primary-subtle)', color: 'var(--primary-color)', padding: '0.25rem 0.625rem', borderRadius: 'var(--radius-full)', fontWeight: 700, letterSpacing: '0.025em' }}>
                   {club.category}
                 </span>
-                <h3 style={{ margin: '0.5rem 0' }}>{club.title}</h3>
-                <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>{club.description || 'No description provided.'}</p>
+                <h3 style={{ margin: '0.75rem 0 0.5rem 0', fontSize: '1.25rem', fontWeight: 700 }}>{club.title}</h3>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: '1.5', margin: '0 0 1rem 0' }}>{club.description || 'No description provided.'}</p>
               </div>
-              <div style={{ marginTop: '1rem', borderTop: '1px solid var(--border-color)', paddingTop: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>
-                  Owner: {club.owner_email}
+              <div style={{ marginTop: 'auto', borderTop: '1px solid var(--border-color)', paddingTop: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                  Organizer: <strong>{club.owner_email}</strong>
                 </span>
                 <button onClick={() => onSelectClub(club.id)} aria-label={`View details for club ${club.title}`}>View Details</button>
               </div>
@@ -803,17 +858,17 @@ function ClubDetailsScreen({ clubId, user, onBack, onSelectEvent }) {
 
   return (
     <div>
-      <button onClick={onBack} style={{ marginBottom: '1rem', background: 'var(--text-muted)' }}>&larr; Back to Clubs</button>
+      <button onClick={onBack} style={{ marginBottom: '1.5rem', background: 'var(--surface-color)', color: 'var(--text-main)', border: '1px solid var(--border-color)', boxShadow: 'var(--shadow-sm)' }}>&larr; Back to Clubs</button>
       {success && <div className="alert-success">{success}</div>}
       {error && <div className="alert-error">{error}</div>}
 
-      <div className="card" style={{ marginBottom: '2rem' }}>
+      <div className="card" style={{ marginBottom: '2.5rem', padding: '2rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div>
-            <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', background: '#eff6ff', color: 'var(--primary-color)', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', fontWeight: 600 }}>
+            <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', background: 'var(--primary-subtle)', color: 'var(--primary-color)', padding: '0.25rem 0.625rem', borderRadius: 'var(--radius-full)', fontWeight: 700, letterSpacing: '0.025em' }}>
               {club.category}
             </span>
-            <h2 style={{ margin: '0.5rem 0' }}>{club.title}</h2>
+            <h2 style={{ margin: '0.75rem 0 0.5rem 0', fontSize: '2rem', fontWeight: 800 }}>{club.title}</h2>
           </div>
           {isOwner && !isEditing && (
             <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -824,12 +879,12 @@ function ClubDetailsScreen({ clubId, user, onBack, onSelectEvent }) {
         </div>
 
         {isEditing ? (
-          <form onSubmit={handleUpdateClub} style={{ marginTop: '1rem' }}>
+          <form onSubmit={handleUpdateClub} style={{ marginTop: '1.5rem' }}>
             {editError && <div className="alert-error">{editError}</div>}
             <label htmlFor="edit-title">Club Title</label>
             <input id="edit-title" type="text" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} required />
             <label htmlFor="edit-category">Category</label>
-            <select id="edit-category" value={editCategory} onChange={(e) => setEditCategory(e.target.value)} style={{ height: '44px', marginBottom: '1rem' }}>
+            <select id="edit-category" value={editCategory} onChange={(e) => setEditCategory(e.target.value)} style={{ height: '44px', marginBottom: '1.25rem' }}>
               <option value="Academic">Academic</option>
               <option value="Cultural">Cultural</option>
               <option value="Sports">Sports</option>
@@ -845,28 +900,30 @@ function ClubDetailsScreen({ clubId, user, onBack, onSelectEvent }) {
           </form>
         ) : (
           <>
-            <p style={{ color: 'var(--text-muted)' }}>{club.description || 'No description provided.'}</p>
-            <p style={{ fontSize: '0.875rem', marginTop: '1rem', color: 'var(--text-muted)' }}>Owner: {club.owner_email}</p>
+            <p style={{ color: 'var(--text-muted)', fontSize: '1.05rem', lineHeight: '1.6', margin: '1rem 0 1.5rem 0' }}>{club.description || 'No description provided.'}</p>
+            <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '1rem', fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+              Club Organizer: <strong style={{ color: 'var(--text-main)' }}>{club.owner_email}</strong>
+            </div>
           </>
         )}
       </div>
 
-      <h3>Associated Events ({events.length})</h3>
+      <h3 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '1.25rem' }}>Associated Events ({events.length})</h3>
       {events.length === 0 ? (
-        <div className="card" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
-          <p>No events have been organized for this club yet.</p>
+        <div className="card" style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)' }}>
+          <p style={{ margin: 0, fontSize: '1rem' }}>No events have been organized for this club yet.</p>
         </div>
       ) : (
         <div className="grid">
           {events.map((ev) => (
             <div key={ev.id} className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
               <div>
-                <h4 style={{ margin: '0 0 0.5rem 0' }}>{ev.title}</h4>
-                <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>{ev.summary || 'No summary provided.'}</p>
+                <h4 style={{ margin: '0 0 0.5rem 0', fontSize: '1.2rem', fontWeight: 700 }}>{ev.title}</h4>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: '1.5' }}>{ev.summary || 'No summary provided.'}</p>
               </div>
-              <div style={{ marginTop: '1rem', borderTop: '1px solid var(--border-color)', paddingTop: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '0.875rem' }}>
-                  Capacity: {ev.capacity}
+              <div style={{ marginTop: 'auto', borderTop: '1px solid var(--border-color)', paddingTop: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>
+                  Capacity: <strong style={{ color: 'var(--text-main)' }}>{ev.capacity}</strong>
                 </span>
                 <button onClick={() => onSelectEvent(ev.id)} aria-label={`View details for event ${ev.title}`}>View Details</button>
               </div>
