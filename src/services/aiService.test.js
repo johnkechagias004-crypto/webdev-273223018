@@ -277,3 +277,36 @@ test('aiService handles API error with falsy title and category returning fallba
     global.fetch = originalFetch;
   }
 });
+
+test('aiService uses MODEL_NAME env or defaults to gemini-3.5-flash-lite', async () => {
+  const originalFetch = global.fetch;
+  const oldModel = process.env.MODEL_NAME;
+
+  let requestedUrl = '';
+  global.fetch = async (url) => {
+    requestedUrl = url;
+    return {
+      ok: true,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ text: 'Generated summary' }] } }]
+      })
+    };
+  };
+
+  try {
+    delete process.env.MODEL_NAME;
+    await generateEventSuggestions('Test Event', 'Tech', '', 'fake_key');
+    assert.ok(requestedUrl.includes('models/gemini-3.5-flash-lite:generateContent'), `Expected default model in URL, got: ${requestedUrl}`);
+
+    process.env.MODEL_NAME = 'gemini-custom-model';
+    await generateEventSuggestions('Test Event', 'Tech', '', 'fake_key');
+    assert.ok(requestedUrl.includes('models/gemini-custom-model:generateContent'), `Expected custom model in URL, got: ${requestedUrl}`);
+  } finally {
+    global.fetch = originalFetch;
+    if (oldModel !== undefined) {
+      process.env.MODEL_NAME = oldModel;
+    } else {
+      delete process.env.MODEL_NAME;
+    }
+  }
+});

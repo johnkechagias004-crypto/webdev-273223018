@@ -10,8 +10,9 @@ export async function generateGroupDescription(subject, goals, notes, apiKey = p
   const timeoutId = setTimeout(() => controller.abort(), timeout);
 
   try {
+    const model = process.env.MODEL_NAME || 'gemini-3.5-flash-lite';
     const prompt = `Suggest a study group description and study plan for subject: ${subject}, goals: ${goals}, notes: ${notes}`;
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
@@ -34,6 +35,7 @@ export async function generateGroupDescription(subject, goals, notes, apiKey = p
     };
   } catch (err) {
     clearTimeout(timeoutId);
+    console.error('AI group description generation failed:', err.message);
     return {
       description: `Fallback description for ${subject} - ${goals}. AI assistance unavailable.`,
       studyPlan: `Default fallback study plan. Manual input allowed.`
@@ -54,8 +56,9 @@ export async function generateEventSuggestions(title, category, notes, apiKey = 
   const timeoutId = setTimeout(() => controller.abort(), timeout);
 
   try {
+    const model = process.env.MODEL_NAME || 'gemini-3.5-flash-lite';
     const prompt = `Suggest an event title, summary and tags for category: ${category}, original title: ${title}, notes: ${notes}`;
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
@@ -80,6 +83,7 @@ export async function generateEventSuggestions(title, category, notes, apiKey = 
     };
   } catch (err) {
     clearTimeout(timeoutId);
+    console.error('AI event suggestions generation failed:', err.message);
     return {
       title: title || 'Untitled Event',
       summary: `Fallback summary for ${title} - AI service unavailable or timed out.`,
