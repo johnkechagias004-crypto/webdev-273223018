@@ -1,4 +1,4 @@
-export async function generateGroupDescription(subject, goals, notes, apiKey = process.env.GEMINI_API_KEY, timeout = 5000) {
+export async function generateGroupDescription(subject, goals, notes, apiKey = process.env.GEMINI_API_KEY, timeout = 15000) {
   if (!apiKey) {
     return {
       description: `Default study group for ${subject}: ${goals}. (Generated via fallback heuristic)`,
@@ -43,7 +43,7 @@ export async function generateGroupDescription(subject, goals, notes, apiKey = p
   }
 }
 
-export async function generateEventSuggestions(title, category, notes, apiKey = process.env.GEMINI_API_KEY, timeout = 5000) {
+export async function generateEventSuggestions(title, category, notes, apiKey = process.env.GEMINI_API_KEY, timeout = 15000) {
   if (!apiKey) {
     return {
       title: title || 'Untitled Event',
