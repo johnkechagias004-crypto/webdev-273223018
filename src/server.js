@@ -12,7 +12,7 @@ async function start() {
     process.exit(1);
   }
   app.listen(PORT, () => {
-    console.log(`StudyCircle server running on port ${PORT}`);
+    console.log(`Club Events server running on port ${PORT}`);
   });
 }
 
