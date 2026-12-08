@@ -57,7 +57,7 @@ export async function generateEventSuggestions(title, category, notes, apiKey = 
 
   try {
     const model = process.env.MODEL_NAME || 'gemini-3.5-flash-lite';
-    const prompt = `Suggest an event title, summary and tags for category: ${category}, original title: ${title}, notes: ${notes}`;
+    const prompt = `Suggest an event title, a short summary of exactly 2 sentences, and 3-5 relevant tags for category: ${category}, original title: ${title}, notes: ${notes}. Return response as structured JSON with keys: "title" (string), "summary" (string of 2 sentences), and "tags" (array of 3-5 strings or comma-separated string).`;
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -71,15 +71,41 @@ export async function generateEventSuggestions(title, category, notes, apiKey = 
     }
 
     const data = await response.json();
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    let text = data.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!text || typeof text !== 'string' || text.trim().length === 0) {
       throw new Error('Invalid model output');
     }
 
+    text = text.trim();
+    let parsed = null;
+    try {
+      let cleanText = text;
+      if (cleanText.startsWith('```json')) {
+        cleanText = cleanText.replace(/^```json\s*/, '').replace(/\s*```$/, '');
+      } else if (cleanText.startsWith('```')) {
+        cleanText = cleanText.replace(/^```\s*/, '').replace(/\s*```$/, '');
+      }
+      parsed = JSON.parse(cleanText);
+    } catch (e) {
+      parsed = null;
+    }
+
+    const resTitle = (parsed && typeof parsed.title === 'string' && parsed.title.trim().length > 0) ? parsed.title.trim() : (title || 'Event');
+    const resSummary = (parsed && typeof parsed.summary === 'string' && parsed.summary.trim().length > 0) ? parsed.summary.trim() : text;
+    
+    let resTags = category || 'General';
+    if (parsed && parsed.tags) {
+      if (Array.isArray(parsed.tags)) {
+        resTags = parsed.tags.filter(t => typeof t === 'string' && t.trim().length > 0).join(', ');
+      } else if (typeof parsed.tags === 'string' && parsed.tags.trim().length > 0) {
+        resTags = parsed.tags.trim();
+      }
+    }
+
     return {
-      title: title || 'Event',
-      summary: text.trim(),
-      tags: category || 'General'
+      title: resTitle,
+      summary: resSummary,
+      tags: resTags
     };
   } catch (err) {
     clearTimeout(timeoutId);

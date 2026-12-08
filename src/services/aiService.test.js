@@ -310,3 +310,72 @@ test('aiService uses MODEL_NAME env or defaults to gemini-3.5-flash-lite', async
     }
   }
 });
+
+test('aiService parses structured JSON event suggestions correctly', async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async () => ({
+    ok: true,
+    json: async () => ({
+      candidates: [{
+        content: {
+          parts: [{
+            text: JSON.stringify({
+              title: 'Structured Event Title',
+              summary: 'Sentence one. Sentence two.',
+              tags: ['Tech', 'Coding', 'Workshop']
+            })
+          }]
+        }
+      }]
+    })
+  });
+
+  try {
+    const result = await generateEventSuggestions('Orig', 'Tech', 'notes', 'fake_key');
+    assert.strictEqual(result.title, 'Structured Event Title');
+    assert.strictEqual(result.summary, 'Sentence one. Sentence two.');
+    assert.strictEqual(result.tags, 'Tech, Coding, Workshop');
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test('aiService handles markdown json code blocks and string tags in event suggestions', async () => {
+  const originalFetch = global.fetch;
+
+  global.fetch = async () => ({
+    ok: true,
+    json: async () => ({
+      candidates: [{
+        content: {
+          parts: [{
+            text: '```json\n{"title": "MD Title", "summary": "Summary text.", "tags": "Tag1, Tag2, Tag3"}\n```'
+          }]
+        }
+      }]
+    })
+  });
+
+  let res = await generateEventSuggestions('Orig', 'Tech', '', 'fake_key');
+  assert.strictEqual(res.title, 'MD Title');
+  assert.strictEqual(res.tags, 'Tag1, Tag2, Tag3');
+
+  global.fetch = async () => ({
+    ok: true,
+    json: async () => ({
+      candidates: [{
+        content: {
+          parts: [{
+            text: '```\n{"title": "MD Title 2", "summary": "Summary text 2.", "tags": ["A", "B", "C"]}\n```'
+          }]
+        }
+      }]
+    })
+  });
+
+  res = await generateEventSuggestions('Orig', 'Tech', '', 'fake_key');
+  assert.strictEqual(res.title, 'MD Title 2');
+  assert.strictEqual(res.tags, 'A, B, C');
+
+  global.fetch = originalFetch;
+});
