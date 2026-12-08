@@ -47,7 +47,7 @@ export async function generateEventSuggestions(title, category, notes, apiKey = 
   if (!apiKey) {
     return {
       title: title || 'Untitled Event',
-      summary: `Fallback summary for ${category}: ${notes || 'none'}`,
+      summary: `Fallback summary for ${category || title || 'Event'}: ${notes || 'none'}`,
       tags: category || 'General'
     };
   }
@@ -61,7 +61,12 @@ export async function generateEventSuggestions(title, category, notes, apiKey = 
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: 'application/json'
+        }
+      }),
       signal: controller.signal
     });
     clearTimeout(timeoutId);
@@ -78,6 +83,8 @@ export async function generateEventSuggestions(title, category, notes, apiKey = 
 
     text = text.trim();
     let parsed = null;
+    const isJsonAttempt = text.startsWith('{') || text.startsWith('```');
+
     try {
       let cleanText = text;
       if (cleanText.startsWith('```json')) {
@@ -90,16 +97,32 @@ export async function generateEventSuggestions(title, category, notes, apiKey = 
       parsed = null;
     }
 
-    const resTitle = (parsed && typeof parsed.title === 'string' && parsed.title.trim().length > 0) ? parsed.title.trim() : (title || 'Event');
-    const resSummary = (parsed && typeof parsed.summary === 'string' && parsed.summary.trim().length > 0) ? parsed.summary.trim() : text;
-    
+    let resTitle = title || 'Event';
+    let resSummary = text;
     let resTags = category || 'General';
-    if (parsed && parsed.tags) {
-      if (Array.isArray(parsed.tags)) {
-        resTags = parsed.tags.filter(t => typeof t === 'string' && t.trim().length > 0).join(', ');
-      } else if (typeof parsed.tags === 'string' && parsed.tags.trim().length > 0) {
-        resTags = parsed.tags.trim();
+
+    if (parsed && typeof parsed === 'object') {
+      resTitle = (typeof parsed.title === 'string' && parsed.title.trim().length > 0)
+        ? parsed.title.trim()
+        : (title || 'Event');
+
+      resSummary = (typeof parsed.summary === 'string' && parsed.summary.trim().length > 0)
+        ? parsed.summary.trim()
+        : `Fallback summary for ${title || category || 'Event'} - AI service output summary missing or invalid.`;
+
+      if (parsed.tags) {
+        if (Array.isArray(parsed.tags)) {
+          const validTags = parsed.tags.filter(t => typeof t === 'string' && t.trim().length > 0).map(t => t.trim());
+          if (validTags.length > 0) {
+            resTags = validTags.join(', ');
+          }
+        } else if (typeof parsed.tags === 'string' && parsed.tags.trim().length > 0) {
+          resTags = parsed.tags.trim();
+        }
       }
+    } else if (isJsonAttempt) {
+      // Never display raw or incomplete JSON as summary when JSON parsing fails
+      resSummary = `Fallback summary for ${title || category || 'Event'} - AI service output parsing failed.`;
     }
 
     return {
@@ -112,7 +135,7 @@ export async function generateEventSuggestions(title, category, notes, apiKey = 
     console.error('AI event suggestions generation failed:', err.message);
     return {
       title: title || 'Untitled Event',
-      summary: `Fallback summary for ${title} - AI service unavailable or timed out.`,
+      summary: `Fallback summary for ${title || category || 'Event'} - AI service unavailable or timed out.`,
       tags: category || 'General'
     };
   }

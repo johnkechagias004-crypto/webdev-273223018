@@ -379,3 +379,65 @@ test('aiService handles markdown json code blocks and string tags in event sugge
 
   global.fetch = originalFetch;
 });
+
+test('aiService uses structured JSON response configuration and prevents raw JSON display on parse error', async () => {
+  const originalFetch = global.fetch;
+  let requestBody = null;
+
+  global.fetch = async (url, options) => {
+    requestBody = JSON.parse(options.body);
+    return {
+      ok: true,
+      json: async () => ({
+        candidates: [{
+          content: {
+            parts: [{
+              text: '```json\n{"invalid json without closing brace...\n```'
+            }]
+          }
+        }]
+      })
+    };
+  };
+
+  try {
+    const res = await generateEventSuggestions('Hack', 'Tech', '', 'fake_key');
+    // Verify structured JSON config was sent
+    assert.deepStrictEqual(requestBody.generationConfig, { responseMimeType: 'application/json' });
+    // Verify summary does NOT display raw/incomplete JSON
+    assert.ok(!res.summary.includes('invalid json'));
+    assert.ok(res.summary.includes('Fallback summary'));
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test('aiService validates and extracts title, summary, and tags separately with fallbacks', async () => {
+  const originalFetch = global.fetch;
+
+  global.fetch = async () => ({
+    ok: true,
+    json: async () => ({
+      candidates: [{
+        content: {
+          parts: [{
+            text: JSON.stringify({
+              title: '', // empty title should fallback
+              summary: '   ', // empty/whitespace summary should fallback
+              tags: null // null tags should fallback
+            })
+          }]
+        }
+      }]
+    })
+  });
+
+  try {
+    const res = await generateEventSuggestions('Original Title', 'Tech', '', 'fake_key');
+    assert.strictEqual(res.title, 'Original Title');
+    assert.ok(res.summary.includes('Fallback summary'));
+    assert.strictEqual(res.tags, 'Tech');
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
